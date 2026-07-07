@@ -1,0 +1,1695 @@
+<!DOCTYPE html>
+<!-- ver.20260707.01 GYOSEI サンプル案件管理システム（sample.html／秘密の質問承認済みで新規発行） -->
+
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>案件管理システム｜GYOSEI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Roboto+Mono:wght@400;500;600&family=Shippori+Mincho:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#16233f; --ink-2:#37456a; --muted:#7a8296;
+    --bg:#eef0f4; --panel:#ffffff; --line:#e2e5ec; --line-2:#eef0f4;
+    --seal:#b93b2e; --brand:#1f386b;
+    --st-uketa:#6b7280; --st-shorui:#2563eb; --st-sakusei:#7c3aed;
+    --st-shinsei:#d97706; --st-kyoka:#059669; --st-kanryo:#0f766e;
+    --alert:#dc2626; --warn:#d97706; --ok:#059669;
+    --sidebar-w:232px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink);
+    font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:"Roboto Mono",monospace;font-feature-settings:"tnum"}
+  button{font-family:inherit;cursor:pointer}
+  input,select,textarea{font-family:inherit}
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-thumb{background:#c7ccd8;border-radius:5px;border:2px solid var(--bg)}
+
+  .app{display:grid;grid-template-columns:var(--sidebar-w) 1fr;min-height:100vh}
+
+  /* ---------- Sidebar ---------- */
+  .side{background:var(--ink);color:#c8cfdd;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+  .side .logo{display:flex;align-items:center;gap:10px;padding:20px 18px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .side .logo .seal{width:34px;height:34px;flex:none;border:2px solid var(--seal);color:#ff6a55;border-radius:6px;
+    display:flex;align-items:center;justify-content:center;font-weight:700;writing-mode:vertical-rl;font-size:11px;letter-spacing:1px;padding:3px}
+  .side .logo b{color:#fff;font-size:18px;line-height:1.2;letter-spacing:2.5px}
+  .side .logo span{display:block;font-size:9px;letter-spacing:2px;color:#7f8aa3;font-family:"Roboto Mono",monospace}
+  .nav{padding:12px 10px;flex:1;overflow:auto}
+  .nav .grp{font-size:10px;letter-spacing:2px;color:#5f6a83;padding:14px 10px 6px;font-family:"Roboto Mono",monospace}
+  .nav a{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:6px;color:#c8cfdd;font-size:13.5px;font-weight:500;margin-bottom:2px;transition:.15s}
+  .nav a .ic{width:18px;text-align:center;opacity:.85}
+  .nav a .badge{margin-left:auto;background:var(--seal);color:#fff;font-size:11px;font-weight:700;border-radius:10px;padding:1px 8px;font-family:"Roboto Mono",monospace}
+  .nav a:hover{background:rgba(255,255,255,.06);color:#fff}
+  .nav a.active{background:var(--brand);color:#fff}
+  .side .foot{padding:14px 18px;border-top:1px solid rgba(255,255,255,.08);font-size:11px;color:#7f8aa3}
+  .side .foot .who{color:#fff;font-size:12.5px;font-weight:500}
+
+  /* ---------- Topbar ---------- */
+  .main{display:flex;flex-direction:column;min-width:0}
+  .top{background:var(--panel);border-bottom:1px solid var(--line);padding:14px 26px;display:flex;align-items:center;gap:18px;position:sticky;top:0;z-index:20}
+  .top h1{font-size:19px;font-weight:700}
+  .top .sub{color:var(--muted);font-size:12.5px}
+  .top .spacer{flex:1}
+  .search{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 12px;width:260px}
+  .search input{border:none;background:none;outline:none;width:100%;font-size:13.5px;color:var(--ink)}
+  .btn{background:var(--seal);color:#fff;border:none;border-radius:7px;padding:9px 16px;font-size:13.5px;font-weight:700;display:inline-flex;align-items:center;gap:7px}
+  .btn:hover{background:#9c2f24}
+  .btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn.sec:hover{background:var(--bg)}
+  .btn.sm{padding:6px 12px;font-size:12.5px}
+
+  .content{padding:26px;overflow:auto}
+  .view{display:none}.view.on{display:block;animation:fade .2s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  /* ---------- Cards / KPIs ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:22px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;position:relative;overflow:hidden}
+  .kpi .lab{font-size:12.5px;color:var(--muted);font-weight:500;margin-bottom:6px}
+  .kpi .val{font-size:30px;font-weight:700;line-height:1;font-family:"Roboto Mono",monospace}
+  .kpi .val small{font-size:14px;font-weight:500;color:var(--muted)}
+  .kpi .foot{font-size:11.5px;color:var(--muted);margin-top:8px}
+  .kpi .bar{position:absolute;left:0;top:0;bottom:0;width:4px}
+  .kpi.a .bar{background:var(--st-sakusei)}.kpi.b .bar{background:var(--alert)}
+  .kpi.c .bar{background:var(--st-shinsei)}.kpi.d .bar{background:var(--ok)}
+
+  .cols{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .panel .ph{padding:15px 20px;border-bottom:1px solid var(--line-2);display:flex;align-items:center;justify-content:space-between}
+  .panel .ph h2{font-size:15px;font-weight:700}
+  .panel .ph a{font-size:12.5px;color:var(--brand);font-weight:500;cursor:pointer}
+  .panel .pb{padding:6px 0}
+
+  /* deadline list */
+  .dl-item{display:flex;align-items:center;gap:14px;padding:12px 20px;border-bottom:1px solid var(--line-2);cursor:pointer;transition:.12s}
+  .dl-item:last-child{border-bottom:none}
+  .dl-item:hover{background:var(--bg)}
+  .dl-item .dday{width:56px;flex:none;text-align:center;font-family:"Roboto Mono",monospace;font-weight:600;font-size:13px;border-radius:7px;padding:6px 0}
+  .dl-item .dday.red{background:#fdecec;color:var(--alert)}
+  .dl-item .dday.amber{background:#fdf2e2;color:var(--warn)}
+  .dl-item .dday.green{background:#e8f5f0;color:var(--ok)}
+  .dl-item .dinfo{min-width:0;flex:1}
+  .dl-item .dinfo .t{font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dl-item .dinfo .m{font-size:11.5px;color:var(--muted)}
+  .dl-item .ddate{font-family:"Roboto Mono",monospace;font-size:12px;color:var(--muted);flex:none}
+
+  /* type breakdown */
+  .brk{padding:16px 20px}
+  .brk-row{display:flex;align-items:center;gap:12px;margin-bottom:13px}
+  .brk-row .nm{width:120px;flex:none;font-size:12.5px;font-weight:500}
+  .brk-row .track{flex:1;height:9px;background:var(--bg);border-radius:6px;overflow:hidden}
+  .brk-row .fill{height:100%;border-radius:6px}
+  .brk-row .ct{width:32px;text-align:right;font-family:"Roboto Mono",monospace;font-size:12.5px;color:var(--muted)}
+
+  /* ---------- Filters ---------- */
+  .filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:6px 14px;font-size:12.5px;font-weight:500;color:var(--ink-2);cursor:pointer;transition:.12s}
+  .chip:hover{border-color:#c3c9d6}
+  .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .fsel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:12.5px;color:var(--ink);outline:none}
+  .fspace{flex:1}
+  .rescount{font-size:12.5px;color:var(--muted)}
+
+  /* ---------- Table ---------- */
+  .tbl-wrap{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  table{width:100%;border-collapse:collapse}
+  thead th{text-align:left;font-size:11.5px;letter-spacing:.5px;color:var(--muted);font-weight:600;padding:12px 16px;border-bottom:1px solid var(--line);background:#fafbfc;white-space:nowrap}
+  tbody td{padding:13px 16px;border-bottom:1px solid var(--line-2);font-size:13.5px;vertical-align:middle}
+  tbody tr{cursor:pointer;transition:.1s}
+  tbody tr:hover{background:var(--bg)}
+  tbody tr:last-child td{border-bottom:none}
+  .cid{font-family:"Roboto Mono",monospace;font-size:12px;color:var(--muted)}
+  .ctitle{font-weight:600}
+  .ccust{font-size:11.5px;color:var(--muted)}
+  .type-tag{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:5px;white-space:nowrap}
+  .badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px;white-space:nowrap}
+  .badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+  .b-uketa{color:var(--st-uketa);background:#f1f2f4}
+  .b-shorui{color:var(--st-shorui);background:#e8f0fe}
+  .b-sakusei{color:var(--st-sakusei);background:#f2ebfc}
+  .b-shinsei{color:var(--st-shinsei);background:#fdf2e2}
+  .b-kyoka{color:var(--st-kyoka);background:#e6f6ef}
+  .b-kanryo{color:var(--st-kanryo);background:#e6f4f2}
+  .due{font-family:"Roboto Mono",monospace;font-size:12.5px}
+  .due.red{color:var(--alert);font-weight:600}.due.amber{color:var(--warn);font-weight:600}
+  .avatar{width:26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;margin-right:7px;vertical-align:middle}
+  .prog{display:flex;align-items:center;gap:8px}
+  .prog .ptrack{width:64px;height:6px;background:var(--bg);border-radius:4px;overflow:hidden}
+  .prog .pfill{height:100%;background:var(--st-sakusei);border-radius:4px}
+  .prog .ptxt{font-family:"Roboto Mono",monospace;font-size:11px;color:var(--muted)}
+  .empty{padding:50px;text-align:center;color:var(--muted)}
+
+  /* ---------- Drawer ---------- */
+  .scrim{position:fixed;inset:0;background:rgba(15,24,48,.45);opacity:0;visibility:hidden;transition:.2s;z-index:40}
+  .scrim.on{opacity:1;visibility:visible}
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,94vw);background:var(--bg);z-index:50;
+    transform:translateX(100%);transition:transform .28s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column;box-shadow:-20px 0 50px -20px rgba(0,0,0,.4)}
+  .drawer.on{transform:none}
+  .dw-head{background:var(--panel);border-bottom:1px solid var(--line);padding:20px 24px}
+  .dw-head .row1{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+  .dw-head .cid{font-size:12px}
+  .dw-head .x{margin-left:auto;background:none;border:none;font-size:22px;color:var(--muted);width:32px;height:32px;border-radius:6px;line-height:1}
+  .dw-head .x:hover{background:var(--bg);color:var(--ink)}
+  .dw-head h2{font-size:19px;font-weight:700;margin-bottom:4px}
+  .dw-head .cust{color:var(--ink-2);font-size:13px}
+  .dw-body{flex:1;overflow:auto;padding:20px 24px}
+  .dw-sec{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+  .dw-sec h3{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+  .dw-sec h3 .dot{width:7px;height:7px;border-radius:2px;background:var(--seal)}
+  .meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px}
+  .meta-grid .m .k{font-size:11px;color:var(--muted);margin-bottom:2px}
+  .meta-grid .m .v{font-size:13.5px;font-weight:500}
+
+  /* status stepper */
+  .stepper{display:flex;gap:6px}
+  .step{flex:1;text-align:center;cursor:pointer}
+  .step .sbar{height:6px;border-radius:4px;background:var(--line);margin-bottom:7px;transition:.2s}
+  .step.done .sbar{background:var(--st-sakusei)}
+  .step.cur .sbar{background:var(--seal)}
+  .step .sl{font-size:10.5px;color:var(--muted);line-height:1.3}
+  .step.done .sl,.step.cur .sl{color:var(--ink);font-weight:600}
+  .step:hover .sbar{opacity:.75}
+  .step-hint{font-size:11px;color:var(--muted);margin-top:12px;text-align:center}
+
+  /* checklist */
+  .chk{display:flex;align-items:center;gap:11px;padding:9px 0;border-bottom:1px solid var(--line-2)}
+  .chk:last-child{border-bottom:none}
+  .chk input{width:18px;height:18px;accent-color:var(--ok);cursor:pointer;flex:none}
+  .chk label{font-size:13px;cursor:pointer;flex:1}
+  .chk.on label{color:var(--muted);text-decoration:line-through}
+  .chk-sum{font-family:"Roboto Mono",monospace;font-size:12px;color:var(--muted);margin-top:10px}
+
+  .memo{width:100%;border:1px solid var(--line);border-radius:8px;padding:11px;font-size:13px;min-height:80px;resize:vertical;outline:none}
+  .memo:focus{border-color:var(--brand)}
+  .dw-foot{background:var(--panel);border-top:1px solid var(--line);padding:14px 24px;display:flex;gap:10px;justify-content:flex-end}
+
+  /* ---------- Modal (new case) ---------- */
+  .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:60;padding:20px}
+  .modal.on{display:flex}
+  .modal .box{background:var(--panel);border-radius:14px;width:min(520px,96vw);max-height:92vh;overflow:auto;box-shadow:0 40px 80px -30px rgba(0,0,0,.5)}
+  .modal .mh{padding:20px 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+  .modal .mh h2{font-size:17px;font-weight:700}
+  .modal .mh .x{background:none;border:none;font-size:22px;color:var(--muted);line-height:1}
+  .modal .mb{padding:22px 24px}
+  .field{margin-bottom:16px}
+  .field label{display:block;font-size:12.5px;font-weight:600;margin-bottom:6px}
+  .field label .req{color:var(--seal);margin-left:4px;font-size:11px}
+  .field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13.5px;outline:none;color:var(--ink)}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--brand)}
+  .field.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .field.two>div{margin:0}
+  .modal .mf{padding:16px 24px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end}
+
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:12px 22px;border-radius:10px;font-size:13.5px;font-weight:500;opacity:0;transition:.25s;z-index:80;box-shadow:0 12px 30px -8px rgba(0,0,0,.4)}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  .proto-flag{position:fixed;left:14px;bottom:14px;z-index:70;background:var(--seal);color:#fff;font-size:11px;font-weight:700;padding:5px 12px;border-radius:20px;letter-spacing:.5px;box-shadow:0 6px 18px -6px rgba(0,0,0,.4)}
+
+  @media (max-width:1000px){
+    .app{grid-template-columns:1fr}
+    .side{position:fixed;left:0;top:0;z-index:90;transform:translateX(-100%);transition:.25s;width:232px}
+    .side.on{transform:none}
+    .kpis{grid-template-columns:1fr 1fr}
+    .cols{grid-template-columns:1fr}
+    .menu-toggle{display:inline-flex!important}
+  }
+  .menu-toggle{display:none;background:none;border:1px solid var(--line);border-radius:7px;width:38px;height:38px;align-items:center;justify-content:center;font-size:18px}
+  @media (max-width:640px){
+    .kpis{grid-template-columns:1fr 1fr}.search{display:none}
+    .content{padding:16px}.top{padding:12px 16px}
+    thead th:nth-child(5),tbody td:nth-child(5),thead th:nth-child(6),tbody td:nth-child(6){display:none}
+  }
+  /* ---------- master / team / shift / customer registry ---------- */
+  .master-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px;flex-wrap:wrap}
+  .master-bar .mtitle{font-size:12.5px;color:var(--muted)}
+  .team-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+  .team-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .tc-head{padding:12px 16px;display:flex;justify-content:space-between;align-items:center;color:#fff}
+  .tc-head .tc-name{font-size:15px;font-weight:800}
+  .tc-head .tc-count{font-size:11px;opacity:.85}
+  .tc-add{font-size:11px;padding:4px 10px;background:rgba(255,255,255,.22);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:6px;cursor:pointer;font-weight:700}
+  .tc-body{padding:6px 0}
+  .tc-mem{display:flex;align-items:center;gap:8px;padding:7px 14px;border-bottom:1px solid var(--line-2)}
+  .tc-mem:last-child{border-bottom:none}
+  .tc-mem input.nm{flex:1;font-size:13px;font-weight:600;padding:5px 8px;border:1px solid transparent;border-radius:5px;background:transparent;min-width:0}
+  .tc-mem input.nm:focus{border-color:var(--brand);background:#fff;outline:none}
+  .tc-mem select.role,.tc-mem input.role{font-size:11px;font-weight:700;padding:4px 6px;border:none;border-radius:5px;cursor:pointer;outline:none}
+  .tc-mem .del{background:none;border:none;color:#cbd5e1;cursor:pointer;font-size:15px;line-height:1;padding:2px 4px}
+  .tc-mem .del:hover{color:var(--seal)}
+  .shift-wrap{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:auto}
+  table.shift{width:100%;border-collapse:collapse;min-width:620px}
+  table.shift th,table.shift td{border:1px solid var(--line-2);padding:0;text-align:center}
+  table.shift thead th{background:#fafbfc;font-size:12px;color:var(--muted);padding:9px 6px;font-weight:600}
+  table.shift thead th.wend{color:var(--seal)}
+  table.shift td.name{text-align:left;padding:9px 14px;font-weight:600;font-size:13px;background:#fafbfc;position:sticky;left:0;white-space:nowrap}
+  .scell{width:100%;height:42px;border:none;font-size:13px;font-weight:700;cursor:pointer;background:transparent}
+  .scell:hover{filter:brightness(.95)}
+  .legend{display:flex;gap:16px;margin-top:14px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:14px;height:14px;border-radius:3px;display:inline-block;border:1px solid var(--line)}
+  .cust-reg .rowf{display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line-2)}
+  .cust-reg .rowf:last-child{border-bottom:none}
+  .cust-reg .rowf .k{font-size:12px;color:var(--muted)}
+  .cust-reg input,.cust-reg textarea{width:100%;border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:13px;outline:none;color:var(--ink)}
+  .cust-reg input:focus{border-color:var(--brand)}
+
+  /* ---------- 書類生成（委任状） ---------- */
+  .doc-layout{display:grid;grid-template-columns:340px 1fr;gap:20px;align-items:start}
+  .doc-form{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;position:sticky;top:96px}
+  .doc-formtitle{font-size:14px;font-weight:700;margin-bottom:14px}
+  .doc-sub{font-size:12px;font-weight:700;color:var(--brand);margin:16px 0 8px;padding-top:12px;border-top:1px solid var(--line-2)}
+  .doc-form .field{margin-bottom:12px}
+  .doc-form .field label{display:block;font-size:12px;font-weight:600;margin-bottom:5px}
+  .doc-form .field input,.doc-form .field select,.doc-form .field textarea{width:100%;border:1px solid var(--line);border-radius:7px;padding:8px 10px;font-size:13px;outline:none;color:var(--ink);font-family:inherit}
+  .doc-form .field input:focus,.doc-form .field select:focus,.doc-form .field textarea:focus{border-color:var(--brand)}
+  .doc-actions{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+  .paper{background:#fff;border:1px solid var(--line);box-shadow:0 6px 22px rgba(0,0,0,.09);padding:26mm 22mm;font-family:"Shippori Mincho",serif;color:#141414;line-height:1.9;max-width:820px;margin:0 auto}
+  .paper .doc{width:100%}
+  @media (max-width:900px){.doc-layout{grid-template-columns:1fr}.doc-form{position:static}}
+  @media print{
+    body *{visibility:hidden!important}
+    #ininjoPaper,#ininjoPaper *{visibility:visible!important}
+    #ininjoPaper{position:absolute;left:0;top:0;width:100%;box-shadow:none;border:none;margin:0;padding:40px}
+    .side,.top,.proto-flag,.doc-form,.doc-actions{display:none!important}
+  }
+
+  /* ---------- シフト管理（index.html 移植版） ---------- */
+  .shift-toolbar{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  .sbtn{font-size:12px;padding:6px 12px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px;cursor:pointer;font-weight:700}
+  .sbtn:hover{background:var(--bg)}
+  .sbtn.light{background:var(--bg)}
+  .shift-period{font-size:13px;font-weight:800;color:var(--brand);min-width:180px;text-align:center}
+  .shift-viewtoggle{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+  .shift-viewtoggle button{font-size:12px;padding:6px 12px;background:#fff;color:var(--ink);border:none;cursor:pointer;font-weight:700}
+  .shift-viewtoggle button.on{background:var(--brand);color:#fff}
+  .shift-legend{display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:11px;color:#64748b;margin-bottom:12px}
+  .shift-legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:middle;margin-right:5px}
+  .shift-wrap2{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:auto}
+  table.shiftk{border-collapse:collapse;width:100%;font-size:12px}
+  table.shiftk th,table.shiftk td{border:1px solid #e2e8f0;padding:6px 8px;text-align:center;min-width:82px}
+  table.shiftk th{background:#f1f5f9;font-size:11px;color:#475569}
+  table.shiftk th.sstaff,table.shiftk td.sstaff{position:sticky;left:0;z-index:1;text-align:left;font-weight:700;color:var(--brand);min-width:132px;background:#fff}
+  table.shiftk th.sstaff{background:#f1f5f9}
+  table.shiftk th.stoday{background:#dbeafe;color:#1e40af}
+  table.shiftk td.stoday{background:#eff6ff}
+  .ssat{color:#2563eb}.ssun{color:#dc2626}
+  td.scellk{cursor:pointer;height:44px}
+  td.scellk:hover{background:#f0f9ff}
+  td.s-cfm{background:#dcfce7;border-left:3px solid #16a34a;color:#14532d;font-weight:700}
+  td.s-req{background:#fef3c7;border-left:3px dashed #d97706;color:#78350f;font-style:italic}
+  td.s-off{background:#fee2e2;color:#7f1d1d;font-weight:700}
+  .sempty{color:#cbd5e1}
+  table.shiftk th.scount{background:#f8fafc;font-size:10px}
+  td.scount-cell{background:#f8fafc;font-weight:800;color:var(--brand)}
+  .pbadge{background:#fef3c7;color:#92400e;font-size:9px;padding:1px 6px;border-radius:99px;margin-left:5px;font-weight:700}
+  .seg{display:flex;gap:8px}
+  .seg button{flex:1;padding:9px 0;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;font-size:13px;font-weight:700;color:var(--ink)}
+  .seg button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+
+  /* ---------- タスク管理 / 担当者別集計 / ログ ---------- */
+  .task-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line-2)}
+  .task-row:last-of-type{border-bottom:none}
+  .task-status{border:none;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .ts-todo{background:#f1f2f4;color:#6b7280}.ts-doing{background:#dbeafe;color:#1e40af}.ts-done{background:#dcfce7;color:#14532d}.ts-hold{background:#fef3c7;color:#92400e}
+  .task-main{flex:1;min-width:0}
+  .task-name{font-size:13px;font-weight:600}
+  .turg{background:#fee2e2;color:#b91c1c;font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;margin-left:6px}
+  .task-meta{font-size:11px;color:var(--muted)}
+  .task-del{background:none;border:none;color:#cbd5e1;cursor:pointer;font-size:15px;line-height:1;padding:2px 4px}
+  .task-del:hover{color:var(--seal)}
+  .task-add{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:8px}
+  .task-add select,.task-add input{border:1px solid var(--line);border-radius:7px;padding:8px 10px;font-size:13px;outline:none;font-family:inherit;color:var(--ink)}
+  .task-add2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .turgchk{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:4px}
+  /* task manager */
+  .tm-toolbar{margin-bottom:16px;display:flex;gap:12px;align-items:center}
+  .tm-group{margin-bottom:20px}
+  .tm-ghead{font-size:13px;font-weight:800;color:var(--brand);background:#e0e7ff;border-radius:8px;padding:8px 12px;margin-bottom:8px}
+  .tm-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .tm-card.done{opacity:.62}
+  .tm-name{font-weight:700;font-size:14px;flex:1;min-width:160px}
+  .tm-name s{color:var(--muted)}
+  .tm-case{font-size:12px;color:var(--brand);cursor:pointer;font-weight:600}
+  .tm-case:hover{text-decoration:underline}
+  .tm-due{font-size:12px;font-weight:700;white-space:nowrap}
+  /* staff stats */
+  .ss-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+  .ss-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .ss-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--ink);color:#fff}
+  .ss-head .ss-name{font-weight:800;font-size:15px}
+  .ss-head .ss-total{font-family:"Roboto Mono",monospace;font-size:24px;font-weight:700}
+  .ss-body{padding:12px 16px}
+  .ss-line{display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0}
+  .ss-line .warn{color:var(--warn);font-weight:700}.ss-line .alert{color:var(--alert);font-weight:700}
+  .ss-types{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .ss-types span{font-size:11px;background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:2px 9px}
+  /* logs */
+  .log-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:12px;flex-wrap:wrap}
+  .log-wrap{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:auto}
+  table.logt{width:100%;border-collapse:collapse;font-size:13px}
+  table.logt th{text-align:left;font-size:11.5px;color:var(--muted);padding:10px 14px;border-bottom:1px solid var(--line);background:#fafbfc;white-space:nowrap}
+  table.logt td{padding:10px 14px;border-bottom:1px solid var(--line-2);vertical-align:top}
+  table.logt tr:last-child td{border-bottom:none}
+  .op-badge{font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px;white-space:nowrap}
+  .log-time{font-family:"Roboto Mono",monospace;font-size:12px;color:var(--muted);white-space:nowrap}
+
+  /* ---------- 事件簿・請求・売上（ワイズ事件簿システム相当） ---------- */
+  .bill-layout{display:grid;grid-template-columns:1fr 330px;gap:20px;align-items:start}
+  .bill-form{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+  .bill-sec-h{font-size:13px;font-weight:800;margin:16px 0 8px;color:var(--brand)}
+  .bill-sec-h:first-child{margin-top:0}
+  .bill-head-row{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+  .bill-fld{display:flex;flex-direction:column;gap:4px}
+  .bill-fld label{font-size:11px;color:var(--muted)}
+  .bill-fld input,.bill-fld select{border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:13px;outline:none;font-family:inherit}
+  table.detail{width:100%;border-collapse:collapse;margin-bottom:6px}
+  table.detail th{font-size:11px;color:var(--muted);text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}
+  table.detail td{padding:2px 3px;border-bottom:1px solid var(--line-2)}
+  table.detail input{width:100%;border:1px solid transparent;border-radius:5px;padding:6px 8px;font-size:13px;outline:none;background:transparent;font-family:inherit}
+  table.detail input:focus{border-color:var(--brand);background:#fff}
+  table.detail td.amt input{text-align:right;font-family:"Roboto Mono",monospace}
+  table.detail td.del{width:26px;text-align:center}
+  table.detail td.del button{background:none;border:none;color:#cbd5e1;cursor:pointer;font-size:14px}
+  table.detail td.del button:hover{color:var(--seal)}
+  .addrow{font-size:12px;color:var(--brand);background:none;border:1px dashed var(--line);border-radius:6px;padding:5px 12px;cursor:pointer;font-weight:700;margin-bottom:6px}
+  .taxset{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;align-items:center;margin-bottom:6px}
+  .taxset label{display:flex;align-items:center;gap:4px}
+  .taxset input[type=number]{width:64px;border:1px solid var(--line);border-radius:5px;padding:4px 6px;font-size:12px}
+  .bill-summary{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;position:sticky;top:96px}
+  .sum-line{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid var(--line-2)}
+  .sum-line.total{font-weight:800;color:var(--brand);border-bottom:2px solid var(--brand);font-size:15px}
+  .sum-line .v{font-family:"Roboto Mono",monospace}
+  .docbtns{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+  .ledger-foot{display:flex;gap:26px;padding:12px 16px;background:var(--panel);border:1px solid var(--line);border-top:none;border-radius:0 0 12px 12px;font-size:13px;flex-wrap:wrap}
+  .ledger-foot b{font-family:"Roboto Mono",monospace;color:var(--brand)}
+  /* 請求サマリ（案件ドロワー内） */
+  .billmini{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;margin-bottom:12px}
+  .billmini .v{font-family:"Roboto Mono",monospace;font-weight:700}
+  /* 書類 */
+  .billpaper{background:#fff;border:1px solid var(--line);box-shadow:0 6px 22px rgba(0,0,0,.09);padding:16mm 14mm;font-family:"Shippori Mincho",serif;color:#141414;max-width:740px;margin:0 auto;font-size:13px;line-height:1.7}
+  .bp-title{text-align:center;font-size:22px;font-weight:700;letter-spacing:10px;margin:2px 0 16px}
+  .bp-top{display:flex;justify-content:space-between;align-items:flex-start;font-size:12px;margin-bottom:6px}
+  .bp-atena{font-size:15px;border-bottom:1px solid #333;display:inline-block;padding-bottom:2px;margin-bottom:12px}
+  .bp-office{text-align:right;font-size:11px;line-height:1.6}
+  .bp-amount{font-size:15px;margin:10px 0}
+  .bp-amount b{font-size:20px;border-bottom:2px solid #333;padding:0 20px}
+  .billtbl{width:100%;border-collapse:collapse;margin:8px 0}
+  .billtbl th,.billtbl td{border:1px solid #333;padding:4px 8px;font-size:12px}
+  .billtbl th{background:#f3f3f0;text-align:center;font-weight:700}
+  .billtbl td.r{text-align:right;font-family:"Roboto Mono",monospace}
+  .billtbl td.kubun{text-align:center;vertical-align:middle;width:44px;color:#333;font-size:11px}
+  .billtbl tr.grp td{background:#fafafa;font-weight:700}
+  .bp-grand{border:2px solid #333;text-align:right;padding:8px 14px;font-weight:800;font-size:15px;margin-top:2px;font-family:"Shippori Mincho",serif}
+  .bp-grand span{font-family:"Roboto Mono",monospace;margin-left:20px}
+  /* 売上集計 */
+  table.sales{width:100%;border-collapse:collapse;font-size:12.5px;background:var(--panel)}
+  table.sales th,table.sales td{border:1px solid var(--line-2);padding:6px 8px;white-space:nowrap}
+  table.sales th{background:#f1f5f9;color:#475569;font-size:11px;position:sticky;top:0}
+  table.sales td.r{text-align:right;font-family:"Roboto Mono",monospace}
+  table.sales td.cust{font-weight:700;background:#fafbfc}
+  table.sales tr.grand td{background:#eef1f5;font-weight:800}
+  .sales-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px}
+  /* 件名マスタ */
+  .meisho-cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+  .meisho-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .meisho-card h3{font-size:13px;font-weight:800;margin-bottom:10px;color:var(--brand)}
+  .meisho-item{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line-2)}
+  .meisho-item input{flex:1;border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:13px;outline:none}
+  .meisho-item .del{background:none;border:none;color:#cbd5e1;cursor:pointer;font-size:14px}
+  .meisho-item .del:hover{color:var(--seal)}
+  @media (max-width:900px){.bill-layout{grid-template-columns:1fr}.bill-summary{position:static}}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="side" id="side">
+    <div class="logo">
+      <div><b>GYOSEI</b><span>CASE MANAGEMENT</span></div>
+    </div>
+    <nav class="nav" id="nav">
+      <div class="grp">メニュー</div>
+      <a data-view="dash" class="active"><span class="ic">▦</span>ダッシュボード</a>
+      <a data-view="cases"><span class="ic">≣</span>案件一覧<span class="badge" id="navCount">0</span></a>
+      <a data-view="deadline"><span class="ic">⏱</span>期限管理</a>
+      <a data-view="customers"><span class="ic">☖</span>顧客</a>
+      <div class="grp">タスク・分析</div>
+      <a data-view="taskmgr"><span class="ic">📝</span>タスク管理</a>
+      <a data-view="staffstats"><span class="ic">📊</span>担当者別集計</a>
+      <a data-view="logs"><span class="ic">🕘</span>変更履歴・ログ</a>
+      <div class="grp">請求・売上</div>
+      <a data-view="ledger"><span class="ic">📒</span>事件簿・請求一覧</a>
+      <a data-view="sales"><span class="ic">💴</span>売上集計</a>
+      <a data-view="meisho"><span class="ic">🗂</span>件名マスタ</a>
+      <div class="grp">業務別</div>
+      <a data-view="cases" data-type="入管・ビザ"><span class="ic">✈</span>入管・ビザ</a>
+      <a data-view="cases" data-type="建設業許可"><span class="ic">⚒</span>建設業許可</a>
+      <a data-view="cases" data-type="相続・遺言"><span class="ic">❖</span>相続・遺言</a>
+      <a data-view="cases" data-type="会社設立"><span class="ic">✦</span>会社設立</a>
+      <a data-view="cases" data-type="許認可"><span class="ic">☑</span>許認可</a>
+      <a data-view="cases" data-type="自動車登録"><span class="ic">⛃</span>自動車登録</a>
+      <div class="grp">マスタ・管理</div>
+      <a data-view="team"><span class="ic">👥</span>チーム管理</a>
+      <a data-view="shift"><span class="ic">🗓</span>シフト管理</a>
+      <div class="grp">書類作成</div>
+      <a data-view="doc"><span class="ic">📄</span>委任状作成</a>
+    </nav>
+    <div class="foot">
+      <div class="who">田中 一郎</div>
+      <div>GYOSEI</div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="top">
+      <button class="menu-toggle" id="menuToggle">≡</button>
+      <div>
+        <h1 id="pageTitle">ダッシュボード</h1>
+        <div class="sub" id="pageSub">事務所全体の状況</div>
+      </div>
+      <div class="spacer"></div>
+      <div class="search">
+        <span style="color:var(--muted)">⌕</span>
+        <input id="search" placeholder="顧客名・案件名で検索">
+      </div>
+      <button class="btn" id="newBtn">＋ 新規案件</button>
+    </div>
+
+    <div class="content">
+      <!-- DASHBOARD -->
+      <div class="view on" id="view-dash">
+        <div class="kpis">
+          <div class="kpi a"><div class="bar"></div><div class="lab">進行中の案件</div><div class="val" id="k-active">0</div><div class="foot">受任〜申請中</div></div>
+          <div class="kpi b"><div class="bar"></div><div class="lab">期限まで7日以内</div><div class="val" id="k-urgent">0</div><div class="foot">要対応・優先確認</div></div>
+          <div class="kpi c"><div class="bar"></div><div class="lab">申請中（審査待ち）</div><div class="val" id="k-pending">0</div><div class="foot">官公庁に提出済み</div></div>
+          <div class="kpi d"><div class="bar"></div><div class="lab">今月の完了</div><div class="val" id="k-done">0</div><div class="foot">許可取得・納品済み</div></div>
+        </div>
+        <div class="cols">
+          <div class="panel">
+            <div class="ph"><h2>期限が近い案件</h2><a data-goto="deadline">すべて見る →</a></div>
+            <div class="pb" id="dashDeadlines"></div>
+          </div>
+          <div class="panel">
+            <div class="ph"><h2>業務種別の内訳</h2></div>
+            <div class="brk" id="dashBreakdown"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CASES -->
+      <div class="view" id="view-cases">
+        <div class="filters">
+          <span class="chip on" data-f-type="all">すべて</span>
+          <span class="chip" data-f-type="入管・ビザ">入管・ビザ</span>
+          <span class="chip" data-f-type="建設業許可">建設業許可</span>
+          <span class="chip" data-f-type="相続・遺言">相続・遺言</span>
+          <span class="chip" data-f-type="会社設立">会社設立</span>
+          <span class="chip" data-f-type="許認可">許認可</span>
+          <span class="chip" data-f-type="自動車登録">自動車登録</span>
+          <span class="chip" data-f-type="顧問・その他">顧問・その他</span>
+          <div class="fspace"></div>
+          <select class="fsel" id="fStatus">
+            <option value="all">ステータス：すべて</option>
+            <option value="受任">受任</option>
+            <option value="書類収集">書類収集</option>
+            <option value="書類作成">書類作成</option>
+            <option value="申請">申請</option>
+            <option value="許可取得">許可取得</option>
+            <option value="完了">完了</option>
+          </select>
+          <select class="fsel" id="fStaff">
+            <option value="all">担当：すべて</option>
+          </select>
+        </div>
+        <div style="margin-bottom:10px" class="rescount" id="resCount"></div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>案件</th><th>種別</th><th>ステータス</th><th>進捗</th><th>担当</th><th>期限</th></tr>
+            </thead>
+            <tbody id="caseRows"></tbody>
+          </table>
+          <div class="empty" id="caseEmpty" style="display:none">該当する案件はありません。</div>
+        </div>
+      </div>
+
+      <!-- DEADLINE -->
+      <div class="view" id="view-deadline">
+        <div class="panel">
+          <div class="ph"><h2>期限順（近い順）</h2><span class="rescount" id="dlCount"></span></div>
+          <div class="pb" id="deadlineList"></div>
+        </div>
+      </div>
+
+      <!-- CUSTOMERS -->
+      <div class="view" id="view-customers">
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>顧客名</th><th>区分</th><th>案件数</th><th>進行中</th><th>主な業務</th></tr></thead>
+            <tbody id="custRows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TASK MANAGER / STAFF STATS / LOGS -->
+      <div class="view" id="view-taskmgr"><div id="taskmgrContent"></div></div>
+      <div class="view" id="view-staffstats"><div id="staffstatsContent"></div></div>
+      <div class="view" id="view-logs"><div id="logsContent"></div></div>
+
+      <!-- 事件簿 / 請求編集 / 売上 / 件名マスタ -->
+      <div class="view" id="view-ledger"><div id="ledgerContent"></div></div>
+      <div class="view" id="view-billedit"><div id="billeditContent"></div></div>
+      <div class="view" id="view-sales"><div id="salesContent"></div></div>
+      <div class="view" id="view-meisho"><div id="meishoContent"></div></div>
+
+      <!-- TEAM MASTER -->
+      <div class="view" id="view-team"><div id="teamContent"></div></div>
+
+      <!-- SHIFT -->
+      <div class="view" id="view-shift"><div id="shiftContent"></div></div>
+
+      <!-- DOC (委任状) -->
+      <div class="view" id="view-doc">
+        <div class="doc-layout">
+          <div class="doc-form" id="docForm"></div>
+          <div class="doc-preview">
+            <div class="doc-actions">
+              <button class="btn sm" id="docPrint">🖨 印刷 / PDF保存</button>
+              <button class="btn sec sm" id="docDownload">⬇ HTMLで保存</button>
+            </div>
+            <div class="paper" id="ininjoPaper"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Drawer -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer"></aside>
+
+<!-- New case modal -->
+<div class="modal" id="modal">
+  <div class="box">
+    <div class="mh"><h2>新規案件の登録</h2><button class="x" id="modalX">×</button></div>
+    <div class="mb">
+      <div class="field"><label>案件名<span class="req">*</span></label><input id="m-title" placeholder="例：就労ビザ更新申請"></div>
+      <div class="field"><label>顧客名<span class="req">*</span></label><input id="m-cust" placeholder="例：株式会社サンプル商事"></div>
+      <div class="field two">
+        <div><label>業務種別</label><select id="m-type">
+          <option>入管・ビザ</option><option>建設業許可</option><option>相続・遺言</option>
+          <option>会社設立</option><option>許認可</option><option>自動車登録</option>
+          <option>顧問・その他</option></select></div>
+        <div><label>担当者</label><select id="m-staff"></select></div>
+      </div>
+      <div class="field two">
+        <div><label>期限</label><input id="m-due" type="date"></div>
+        <div><label>報酬（税別・円）</label><input id="m-fee" type="number" placeholder="80000"></div>
+      </div>
+      <div class="field"><label>メモ</label><textarea id="m-memo" rows="2" placeholder="任意"></textarea></div>
+    </div>
+    <div class="mf">
+      <button class="btn sec" id="modalCancel">キャンセル</button>
+      <button class="btn" id="modalSave">登録する</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="proto-flag">PROTOTYPE｜サンプル（データは保存されません）</div>
+
+<script>
+/* ============ Data ============ */
+let STAFF = ["田中","佐藤","鈴木","高橋","伊藤"];
+const STATUS = ["受任","書類収集","書類作成","申請","許可取得","完了"];
+const STATUS_CLS = {"受任":"b-uketa","書類収集":"b-shorui","書類作成":"b-sakusei","申請":"b-shinsei","許可取得":"b-kyoka","完了":"b-kanryo"};
+const TYPE_COLOR = {
+  "入管・ビザ":{bg:"#e8f0fe",fg:"#2563eb"},"建設業許可":{bg:"#fdf2e2",fg:"#c2410c"},
+  "相続・遺言":{bg:"#fdecec",fg:"#b93b2e"},"会社設立":{bg:"#f2ebfc",fg:"#7c3aed"},
+  "許認可":{bg:"#e6f6ef",fg:"#059669"},"自動車登録":{bg:"#e6f4f2",fg:"#0f766e"},
+  "顧問・その他":{bg:"#eef1f5",fg:"#475569"}
+};
+const CHECKLISTS = {
+  "入管・ビザ":["在留カード写し","パスポート写し","申請書","理由書","雇用契約書・雇用理由書","身元保証書","住民票","会社の登記事項証明書"],
+  "建設業許可":["登記事項証明書","納税証明書","財務諸表・決算書","実務経験証明書","専任技術者の資格証","財産的基礎の疎明資料"],
+  "相続・遺言":["被相続人の戸籍謄本一式","相続人全員の戸籍謄本","住民票・戸籍附票","不動産の登記事項証明","遺産分割協議書案","相続人全員の印鑑証明"],
+  "会社設立":["発起人の印鑑証明","定款案","資本金の払込証明","本店所在地の確認資料","事業目的の確認"],
+  "許認可":["申請書一式","営業所の平面図・図面","誓約書","資格・免許の写し","現地確認・写真"],
+  "自動車登録":["車検証","印鑑証明書","委任状","譲渡証明書","車庫証明（保管場所証明）"],
+  "顧問・その他":["ご依頼内容の確認書","本人確認書類","関連資料の受領","スケジュール確認"]
+};
+
+function daysFromNow(n){const d=new Date();d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);}
+let SEQ = 1000;
+function mkId(){SEQ++;return "AK-"+SEQ;}
+
+let CASES = [
+  {id:mkId(),title:"就労ビザ（技人国）更新",cust:"グローバルテック株式会社",type:"入管・ビザ",status:"書類作成",staff:"田中",due:daysFromNow(3),fee:45000,memo:"在留期限が近い。決算書の受領待ち。"},
+  {id:mkId(),title:"国際結婚ビザ（日本人配偶者）申請",cust:"チェン・メイリン 様",type:"入管・ビザ",status:"書類収集",staff:"佐藤",due:daysFromNow(11),fee:100000,memo:"熊本在住。質問書を作成中。"},
+  {id:mkId(),title:"特定技能1号 認定証明書交付",cust:"みなと介護サービス",type:"入管・ビザ",status:"申請",staff:"田中",due:daysFromNow(38),fee:110000,memo:"入管へ提出済み。審査待ち。"},
+  {id:mkId(),title:"在留資格変更（就労）",cust:"アジアンダイニング花",type:"入管・ビザ",status:"受任",staff:"佐藤",due:daysFromNow(16),fee:60000,memo:"ネパール人スタッフの就労ビザ。"},
+  {id:mkId(),title:"建設業許可 新規（知事・建築一式）",cust:"大和建設工業株式会社",type:"建設業許可",status:"書類作成",staff:"高橋",due:daysFromNow(9),fee:130000,memo:"専任技術者の実務経験証明を作成中。"},
+  {id:mkId(),title:"事業年度終了届（決算変更届）",cust:"サンライズ土木",type:"建設業許可",status:"受任",staff:"高橋",due:daysFromNow(2),fee:30000,memo:"許可のアフターフォロー。"},
+  {id:mkId(),title:"建設業許可 更新",cust:"熊本中央建設株式会社",type:"建設業許可",status:"申請",staff:"高橋",due:daysFromNow(21),fee:65000,memo:""},
+  {id:mkId(),title:"遺産分割協議書 作成",cust:"渡辺 家",type:"相続・遺言",status:"書類作成",staff:"田中",due:daysFromNow(18),fee:55000,memo:"相続人5名。戸籍収集完了。"},
+  {id:mkId(),title:"公正証書遺言 作成サポート",cust:"山口 様",type:"相続・遺言",status:"書類収集",staff:"伊藤",due:daysFromNow(26),fee:80000,memo:"公証役場との日程調整。任意後見も検討。"},
+  {id:mkId(),title:"合同会社 設立",cust:"クリエイティブ合同会社（設立準備中）",type:"会社設立",status:"書類作成",staff:"伊藤",due:daysFromNow(7),fee:80000,memo:"電子定款で対応。"},
+  {id:mkId(),title:"飲食店営業許可",cust:"ビストロ・ソレイユ",type:"許認可",status:"書類収集",staff:"伊藤",due:daysFromNow(6),fee:42000,memo:"保健所と事前打合せ。内装図面待ち。"},
+  {id:mkId(),title:"農地転用許可申請（4条）",cust:"松本 農園",type:"許認可",status:"受任",staff:"佐藤",due:daysFromNow(33),fee:70000,memo:"現地確認が必要。"},
+  {id:mkId(),title:"住宅宿泊事業（民泊）届出",cust:"阿蘇ゲストハウス",type:"許認可",status:"書類収集",staff:"佐藤",due:daysFromNow(14),fee:55000,memo:""},
+  {id:mkId(),title:"自動車 名義変更（普通車）",cust:"オートセレクト中古車",type:"自動車登録",status:"受任",staff:"鈴木",due:daysFromNow(1),fee:9000,memo:"譲渡証明の押印待ち。"},
+  {id:mkId(),title:"車庫証明 取得（3台分）",cust:"株式会社城北運輸",type:"自動車登録",status:"書類収集",staff:"鈴木",due:daysFromNow(5),fee:30000,memo:""},
+  {id:mkId(),title:"会社顧問契約 更新手続き",cust:"株式会社ひごフーズ",type:"顧問・その他",status:"書類作成",staff:"田中",due:daysFromNow(23),fee:33000,memo:"月次顧問。契約更新書類。"},
+  {id:mkId(),title:"融資サポート（日本政策金融公庫）",cust:"新規開業ベーカリー",type:"顧問・その他",status:"書類収集",staff:"伊藤",due:daysFromNow(13),fee:150000,memo:"創業計画書を作成支援。"},
+  {id:mkId(),title:"就労ビザ 変更（留学→技人国）",cust:"NEXT IT ソリューションズ",type:"入管・ビザ",status:"完了",staff:"佐藤",due:daysFromNow(-4),fee:50000,memo:"許可取得・納品済み。"},
+  {id:mkId(),title:"軽自動車 名義変更",cust:"オートセレクト中古車",type:"自動車登録",status:"完了",staff:"鈴木",due:daysFromNow(-9),fee:6000,memo:""},
+];
+// attach checklists
+CASES.forEach(c=>{c.checks = (CHECKLISTS[c.type]||[]).map(t=>({t, done: c.status==="完了" || (STATUS.indexOf(c.status)>=2 && Math.random()>.5)}));});
+
+/* ============ State ============ */
+let filterType="all", filterStatus="all", filterStaff="all", query="";
+
+/* ============ Helpers ============ */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+function dday(due){const t=new Date(due); t.setHours(0,0,0,0); const now=new Date(); now.setHours(0,0,0,0); return Math.round((t-now)/86400000);}
+function ddayLabel(d){return d<0? Math.abs(d)+"日超" : d===0? "本日" : "残"+d;}
+function ddayClass(d){return d<=1?"red":d<=7?"amber":"green";}
+function initials(n){return n.slice(0,1);}
+function fmtDate(s){const d=new Date(s);return (d.getMonth()+1)+"/"+d.getDate();}
+function progressOf(c){return Math.round(STATUS.indexOf(c.status)/(STATUS.length-1)*100);}
+function typeLabel(t){return t;}
+function toast(msg){const el=$("#toast");el.textContent=msg;el.classList.add("on");setTimeout(()=>el.classList.remove("on"),2200);}
+
+/* ============ Rendering ============ */
+function render(){
+  $("#navCount").textContent = CASES.filter(c=>c.status!=="完了").length;
+  renderDash(); renderCases(); renderDeadline(); renderCustomers();
+}
+
+function renderDash(){
+  const active = CASES.filter(c=>["受任","書類収集","書類作成"].includes(c.status)).length;
+  const urgent = CASES.filter(c=>c.status!=="完了" && dday(c.due)<=7).length;
+  const pending= CASES.filter(c=>c.status==="申請").length;
+  const done = CASES.filter(c=>c.status==="完了" && dday(c.due)>-30).length;
+  $("#k-active").textContent=active; $("#k-urgent").textContent=urgent;
+  $("#k-pending").textContent=pending; $("#k-done").textContent=done;
+
+  const near = CASES.filter(c=>c.status!=="完了").sort((a,b)=>dday(a.due)-dday(b.due)).slice(0,6);
+  $("#dashDeadlines").innerHTML = near.map(c=>{
+    const d=dday(c.due);
+    return `<div class="dl-item" data-open="${c.id}">
+      <div class="dday ${ddayClass(d)}">${ddayLabel(d)}</div>
+      <div class="dinfo"><div class="t">${c.title}</div><div class="m">${c.cust}・${c.staff}</div></div>
+      <div class="ddate">${fmtDate(c.due)}</div></div>`;
+  }).join("");
+
+  const types=Object.keys(TYPE_COLOR);
+  const max=Math.max(1,...types.map(t=>CASES.filter(c=>c.type===t).length));
+  $("#dashBreakdown").innerHTML = types.map(t=>{
+    const n=CASES.filter(c=>c.type===t).length;
+    return `<div class="brk-row"><div class="nm">${typeLabel(t)}</div>
+      <div class="track"><div class="fill" style="width:${n/max*100}%;background:${TYPE_COLOR[t].fg}"></div></div>
+      <div class="ct">${n}</div></div>`;
+  }).join("");
+}
+
+function filteredCases(){
+  return CASES.filter(c=>{
+    if(filterType!=="all" && c.type!==filterType) return false;
+    if(filterStatus!=="all" && c.status!==filterStatus) return false;
+    if(filterStaff!=="all" && c.staff!==filterStaff) return false;
+    if(query && !(c.title+ c.cust).toLowerCase().includes(query.toLowerCase())) return false;
+    return true;
+  });
+}
+
+function renderCases(){
+  const list=filteredCases();
+  $("#resCount").textContent = `${list.length}件を表示`;
+  const body=$("#caseRows");
+  if(!list.length){body.innerHTML="";$("#caseEmpty").style.display="block";return;}
+  $("#caseEmpty").style.display="none";
+  body.innerHTML=list.map(c=>{
+    const d=dday(c.due), tc=TYPE_COLOR[c.type], p=progressOf(c);
+    const dueCls = c.status!=="完了" && d<=1?"red":c.status!=="完了"&&d<=7?"amber":"";
+    return `<tr data-open="${c.id}">
+      <td><div class="ctitle">${c.title}</div><div class="ccust cid">${c.id}・${c.cust}</div></td>
+      <td><span class="type-tag" style="background:${tc.bg};color:${tc.fg}">${typeLabel(c.type)}</span></td>
+      <td><span class="badge ${STATUS_CLS[c.status]}">${c.status}</span></td>
+      <td><div class="prog"><div class="ptrack"><div class="pfill" style="width:${p}%"></div></div><span class="ptxt">${p}%</span></div></td>
+      <td><span class="avatar">${initials(c.staff)}</span>${c.staff}</td>
+      <td><span class="due ${dueCls}">${fmtDate(c.due)}${c.status!=="完了"?`<br><small>${ddayLabel(d)}</small>`:""}</span></td>
+    </tr>`;
+  }).join("");
+}
+
+function renderDeadline(){
+  const list=CASES.filter(c=>c.status!=="完了").sort((a,b)=>dday(a.due)-dday(b.due));
+  $("#dlCount").textContent=`${list.length}件`;
+  $("#deadlineList").innerHTML=list.map(c=>{
+    const d=dday(c.due);
+    return `<div class="dl-item" data-open="${c.id}">
+      <div class="dday ${ddayClass(d)}">${ddayLabel(d)}</div>
+      <div class="dinfo"><div class="t">${c.title}</div><div class="m">${typeLabel(c.type)}・${c.cust}・${c.staff}</div></div>
+      <div class="ddate">${c.due}</div></div>`;
+  }).join("");
+}
+
+function renderCustomers(){
+  const map={};
+  CASES.forEach(c=>{(map[c.cust]=map[c.cust]||[]).push(c);});
+  $("#custRows").innerHTML=Object.entries(map).map(([name,cs])=>{
+    const kind = /株式会社|合同会社|有限|サービス|運輸|工業|建設|土木|マーケット|ソリューション|商事/.test(name)?"法人":"個人";
+    const active=cs.filter(c=>c.status!=="完了").length;
+    const types=[...new Set(cs.map(c=>typeLabel(c.type)))].join("・");
+    return `<tr data-cust="${esc(name)}"><td class="ctitle">${name}</td><td>${kind}</td><td class="mono">${cs.length}</td>
+      <td class="mono">${active}</td><td style="color:var(--muted);font-size:12.5px">${types}</td></tr>`;
+  }).join("");
+}
+
+/* ============ Drawer ============ */
+function openCase(id){
+  const c=CASES.find(x=>x.id===id); if(!c)return;
+  const tc=TYPE_COLOR[c.type];
+  const stepsHtml = STATUS.map((s,i)=>{
+    const cur=STATUS.indexOf(c.status);
+    const cls = i<cur?"done":i===cur?"cur":"";
+    return `<div class="step ${cls}" data-set-status="${s}"><div class="sbar"></div><div class="sl">${s}</div></div>`;
+  }).join("");
+  const doneCt=c.checks.filter(x=>x.done).length;
+  const chkHtml=c.checks.map((x,i)=>`<div class="chk ${x.done?'on':''}">
+    <input type="checkbox" ${x.done?'checked':''} data-chk="${i}"><label>${x.t}</label></div>`).join("");
+
+  $("#drawer").innerHTML=`
+    <div class="dw-head">
+      <div class="row1">
+        <span class="type-tag" style="background:${tc.bg};color:${tc.fg}">${typeLabel(c.type)}</span>
+        <span class="cid mono">${c.id}</span>
+        <button class="x" id="dwX">×</button>
+      </div>
+      <h2>${c.title}</h2>
+      <div class="cust">${c.cust}</div>
+    </div>
+    <div class="dw-body">
+      <div class="dw-sec">
+        <h3><span class="dot"></span>進捗ステータス</h3>
+        <div class="stepper" id="stepper">${stepsHtml}</div>
+        <div class="step-hint">ステップをクリックしてステータスを更新できます</div>
+      </div>
+      <div class="dw-sec">
+        <h3><span class="dot"></span>案件情報</h3>
+        <div class="meta-grid">
+          <div class="m"><div class="k">担当者</div><div class="v"><span class="avatar">${initials(c.staff)}</span>${c.staff}</div></div>
+          <div class="m"><div class="k">現在のステータス</div><div class="v"><span class="badge ${STATUS_CLS[c.status]}">${c.status}</span></div></div>
+          <div class="m"><div class="k">期限</div><div class="v mono">${c.due}（${ddayLabel(dday(c.due))}）</div></div>
+          <div class="m"><div class="k">報酬（税別）</div><div class="v mono">¥${(c.fee||0).toLocaleString()}</div></div>
+        </div>
+      </div>
+      <div class="dw-sec">
+        <h3><span class="dot"></span>必要書類チェック</h3>
+        <div id="chkList">${chkHtml||'<div style="color:var(--muted);font-size:13px">この種別のチェックリストは未設定です。</div>'}</div>
+        <div class="chk-sum" id="chkSum">${doneCt} / ${c.checks.length} 完了</div>
+      </div>
+      <div class="dw-sec">
+        <h3><span class="dot"></span>タスク（依頼）</h3>
+        ${renderCaseTasksHtml(c.id)}
+      </div>
+      <div class="dw-sec">
+        <h3><span class="dot"></span>請求・事件簿</h3>
+        ${(()=>{const _m=computeBill(c);return `<div class="billmini"><span>請求合計 <span class="v">${yen(_m.seikyu)}</span></span><span>入金 <span class="v">${yen(_m.nyukin)}</span></span><span>残高 <span class="v" style="color:${_m.zandaka>0?'var(--alert)':'var(--muted)'}">${yen(_m.zandaka)}</span></span></div>`;})()}
+        <button class="btn sec sm" onclick="openBillEdit('${c.id}')">請求・事件簿を編集 →</button>
+      </div>
+      <div class="dw-sec">
+        <h3><span class="dot"></span>メモ</h3>
+        <textarea class="memo" id="memo" placeholder="対応履歴や連絡事項を記録">${c.memo||''}</textarea>
+      </div>
+    </div>
+    <div class="dw-foot">
+      <button class="btn sec sm" id="dwClose">閉じる</button>
+      <button class="btn sm" id="dwSave">保存</button>
+    </div>`;
+  $("#drawer").classList.add("on"); $("#scrim").classList.add("on");
+
+  $("#dwX").onclick=$("#dwClose").onclick=closeDrawer;
+  $("#stepper").querySelectorAll(".step").forEach(st=>st.onclick=()=>{
+    c.status=st.dataset.setStatus; logAct("UPDATE","cases",c.title,"状態→"+c.status); openCase(id); render(); toast("ステータスを「"+c.status+"」に更新しました");
+  });
+  $("#chkList").querySelectorAll("[data-chk]").forEach(cb=>cb.onchange=()=>{
+    c.checks[+cb.dataset.chk].done=cb.checked;
+    const dc=c.checks.filter(x=>x.done).length;
+    $("#chkSum").textContent=`${dc} / ${c.checks.length} 完了`;
+    cb.closest(".chk").classList.toggle("on",cb.checked);
+  });
+  $("#dwSave").onclick=()=>{c.memo=$("#memo").value;closeDrawer();toast("案件を保存しました");render();};
+}
+function closeDrawer(){$("#drawer").classList.remove("on");$("#scrim").classList.remove("on");}
+
+/* ============ Navigation ============ */
+function switchView(v,type){
+  $$(".view").forEach(el=>el.classList.remove("on"));
+  $("#view-"+v).classList.add("on");
+  $$("#nav a").forEach(a=>a.classList.toggle("active", a.dataset.view===v && (a.dataset.type||"")=== (type||"") ));
+  const titles={dash:["ダッシュボード","事務所全体の状況"],cases:["案件一覧","進行中・完了の全案件"],
+    deadline:["期限管理","対応期限の近い順"],customers:["顧客","顧客ごとの登記簿・案件"],
+    team:["チーム管理","チーム・メンバーのマスタ"],shift:["シフト管理","週間シフトの登録"],
+    doc:["委任状作成","国交省 委任状（建設特定技能受入計画）の生成"],
+    taskmgr:["タスク管理","担当者別のタスク（依頼）一覧"],staffstats:["担当者別案件集計","審査前アクティブ案件の担当者別集計"],logs:["変更履歴・ログ","操作アクティビティの記録"],
+    ledger:["事件簿・請求一覧","請求額・入金額・残高の管理"],billedit:["請求編集（事件簿）","見積・請求・領収の作成"],sales:["売上集計","月次の請求額集計"],meisho:["件名マスタ","入力候補の件名管理"]};
+  $("#pageTitle").textContent=titles[v][0]; $("#pageSub").textContent=titles[v][1];
+  if(v==="team") renderTeamMaster();
+  if(v==="shift") renderShift();
+  if(v==="customers") renderCustomers();
+  if(v==="doc"){ renderDocForm(); renderIninjo(); }
+  if(v==="taskmgr") renderTaskmgr();
+  if(v==="staffstats") renderStaffStats();
+  if(v==="logs") renderLogs();
+  if(v==="ledger") renderLedger();
+  if(v==="billedit") renderBillEdit();
+  if(v==="sales") renderSales();
+  if(v==="meisho") renderMeisho();
+  if(v==="cases" && type){ filterType=type; syncChips(); renderCases();
+    $("#pageTitle").textContent=typeLabel(type); $("#pageSub").textContent="業務種別で絞り込み中"; }
+  else if(v==="cases" && type===undefined){ /* keep */ }
+  if(window.innerWidth<=1000) $("#side").classList.remove("on");
+}
+function syncChips(){$$(".chip").forEach(ch=>ch.classList.toggle("on", ch.dataset.fType===filterType));}
+
+/* ============ Wire up ============ */
+$("#nav").addEventListener("click",e=>{const a=e.target.closest("a");if(!a)return;
+  const v=a.dataset.view, t=a.dataset.type;
+  if(v==="cases" && !t){filterType="all";syncChips();} switchView(v,t);});
+document.body.addEventListener("click",e=>{
+  const op=e.target.closest("[data-open]"); if(op){openCase(op.dataset.open);return;}
+  const gt=e.target.closest("[data-goto]"); if(gt){switchView(gt.dataset.goto);return;}
+  const cu=e.target.closest("[data-cust]"); if(cu){openCustomer(cu.dataset.cust);return;}
+  const bo=e.target.closest("[data-billopen]"); if(bo){openBillEdit(bo.dataset.billopen);return;}
+});
+$("#scrim").onclick=closeDrawer;
+$$(".chip").forEach(ch=>ch.onclick=()=>{filterType=ch.dataset.fType;syncChips();renderCases();});
+$("#fStatus").onchange=e=>{filterStatus=e.target.value;renderCases();};
+$("#fStaff").onchange=e=>{filterStaff=e.target.value;renderCases();};
+$("#search").oninput=e=>{query=e.target.value; if(!$("#view-cases").classList.contains("on"))switchView("cases"); renderCases();};
+$("#menuToggle").onclick=()=>$("#side").classList.toggle("on");
+
+/* ============ 共通ヘルパ ============ */
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");}
+function refreshStaffSelects(){
+  const keep=$("#fStaff").value;
+  $("#fStaff").innerHTML='<option value="all">担当：すべて</option>'+STAFF.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");
+  $("#fStaff").value=(keep==="all"||STAFF.includes(keep))?keep:"all";
+  $("#m-staff").innerHTML=STAFF.map(s=>`<option>${esc(s)}</option>`).join("");
+}
+
+/* ============ チーム管理マスタ（アンシスのチーム管理を踏襲） ============ */
+const ROLES=["マネージャー","リーダー","社員","パート","その他"];
+const ROLE_BG={"代表":"#fef3c7","マネージャー":"#fecaca","リーダー":"#fed7aa","社員":"#dbeafe","パート":"#f3e8ff","その他":"#e5e7eb"};
+const ROLE_FG={"代表":"#92400e","マネージャー":"#991b1b","リーダー":"#c2410c","社員":"#1e40af","パート":"#6b21a8","その他":"#475569"};
+let teamData={
+  common:[],
+  teams:[
+    {name:"入管・国際チーム",color:"#2563eb",members:[{name:"田中",role:"マネージャー"},{name:"佐藤",role:"社員"}]},
+    {name:"建設・許認可チーム",color:"#c2410c",members:[{name:"高橋",role:"マネージャー"},{name:"伊藤",role:"社員"}]},
+    {name:"管理部",color:"#475569",members:[{name:"鈴木",role:"社員"}]}
+  ]
+};
+function allStaff(){let a=[];teamData.common.forEach(m=>{if(m.name)a.push(m.name);});teamData.teams.forEach(t=>t.members.forEach(m=>{if(m.name)a.push(m.name);}));return [...new Set(a)];}
+function memArr(ti){return ti<0?teamData.common:teamData.teams[ti].members;}
+
+function teamCardHtml(name,color,members,ti){
+  let h=`<div class="team-card"><div class="tc-head" style="background:${color}">
+    <div><div class="tc-name">${ti<0?"🏢 ":""}${esc(name)}</div><div class="tc-count">${members.length}名</div></div>
+    <button class="tc-add" data-addmem="${ti}">＋ 追加</button></div><div class="tc-body">`;
+  if(!members.length) h+='<div style="padding:12px 14px;color:var(--muted);font-size:12.5px">メンバー未登録</div>';
+  members.forEach((m,mi)=>{
+    const bg=ROLE_BG[m.role]||"#e5e7eb",fg=ROLE_FG[m.role]||"#475569";
+    const roleCtl = ti<0
+      ? `<input class="role" style="width:74px;text-align:center;background:${bg};color:${fg}" value="${esc(m.role)}" data-role="${ti}:${mi}">`
+      : `<select class="role" style="background:${bg};color:${fg}" data-role="${ti}:${mi}">${ROLES.map(r=>`<option ${r===m.role?"selected":""}>${r}</option>`).join("")}</select>`;
+    h+=`<div class="tc-mem"><input class="nm" value="${esc(m.name)}" data-mem="${ti}:${mi}" placeholder="氏名">${roleCtl}<button class="del" data-del="${ti}:${mi}" title="削除">×</button></div>`;
+  });
+  return h+`</div></div>`;
+}
+function renderTeamMaster(){
+  const el=$("#teamContent");
+  let h=`<div class="master-bar"><div class="mtitle">チーム・メンバーを登録／編集できます（アンシスのチーム管理と同じ構成）。担当者マスタ・シフトにも自動連携します。</div>
+    <button class="btn sm" id="addTeamBtn">＋ チームを追加</button></div><div class="team-grid">`;
+  h+=teamCardHtml("経営企画","#334155",teamData.common,-1);
+  teamData.teams.forEach((t,ti)=>{ h+=teamCardHtml(t.name,t.color,t.members,ti); });
+  h+='</div>';
+  el.innerHTML=h;
+  $("#addTeamBtn").onclick=()=>{teamData.teams.push({name:"新しいチーム",color:"#0f766e",members:[]});renderTeamMaster();afterTeamChange();};
+  el.querySelectorAll("[data-addmem]").forEach(b=>b.onclick=()=>{memArr(+b.dataset.addmem).push({name:"新規メンバー",role:"社員"});renderTeamMaster();afterTeamChange();});
+  el.querySelectorAll("[data-mem]").forEach(inp=>inp.onchange=()=>{const[ti,mi]=inp.dataset.mem.split(":").map(Number);memArr(ti)[mi].name=inp.value;afterTeamChange();});
+  el.querySelectorAll("[data-role]").forEach(c=>c.onchange=()=>{const[ti,mi]=c.dataset.role.split(":").map(Number);memArr(ti)[mi].role=c.value;renderTeamMaster();afterTeamChange();});
+  el.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{const[ti,mi]=b.dataset.del.split(":").map(Number);memArr(ti).splice(mi,1);renderTeamMaster();afterTeamChange();});
+}
+function afterTeamChange(){STAFF=allStaff();refreshStaffSelects();ensureShiftRows();}
+
+/* ============ シフト管理（アンシス index.html のシフト管理を移植） ============ */
+let _shiftState={view:"week",anchor:new Date()};
+let shiftEntries={}; // normName||YYYY-MM-DD -> {status:'confirmed'|'request'|'off', start, end, note}
+function normName(s){return (s||"").replace(/\s+/g,"");}
+function _shiftDateStr(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);}
+function _shiftRange(){
+  const a=new Date(_shiftState.anchor);a.setHours(0,0,0,0);let start,end;
+  if(_shiftState.view==="week"){const dow=a.getDay();const off=dow===0?-6:1-dow;start=new Date(a);start.setDate(a.getDate()+off);end=new Date(start);end.setDate(start.getDate()+6);}
+  else{start=new Date(a.getFullYear(),a.getMonth(),1);end=new Date(a.getFullYear(),a.getMonth()+1,0);}
+  return {start,end};
+}
+function _shiftListDates(){const r=_shiftRange();const out=[];let c=new Date(r.start);while(c<=r.end){out.push(new Date(c));c.setDate(c.getDate()+1);}return out;}
+function _shiftStaffList(){
+  const part=[],staff=[];
+  (teamData.common||[]).forEach(m=>{if(m.name)(m.role==="パート"?part:staff).push({name:m.name,role:m.role||"",team:"経営企画"});});
+  (teamData.teams||[]).forEach(t=>(t.members||[]).forEach(m=>{if(m.name)(m.role==="パート"?part:staff).push({name:m.name,role:m.role||"",team:t.name||""});}));
+  const seen={},uniq=[];part.concat(staff).forEach(s=>{const n=normName(s.name);if(seen[n])return;seen[n]=1;uniq.push(s);});
+  uniq.sort((a,b)=>{const ap=a.role==="パート"?0:1,bp=b.role==="パート"?0:1;return ap!==bp?ap-bp:a.name.localeCompare(b.name,"ja");});
+  return uniq;
+}
+function ensureShiftRows(){} /* 旧API互換（新モデルでは不要） */
+function wireShiftToolbar(el){
+  el.querySelectorAll("[data-shift]").forEach(b=>b.onclick=()=>{
+    const a=b.dataset.shift;
+    if(a==="prev"){const d=new Date(_shiftState.anchor);_shiftState.view==="week"?d.setDate(d.getDate()-7):d.setMonth(d.getMonth()-1);_shiftState.anchor=d;}
+    else if(a==="next"){const d=new Date(_shiftState.anchor);_shiftState.view==="week"?d.setDate(d.getDate()+7):d.setMonth(d.getMonth()+1);_shiftState.anchor=d;}
+    else if(a==="this"){_shiftState.anchor=new Date();}
+    else if(a==="week"||a==="month"){_shiftState.view=a;}
+    renderShift();
+  });
+}
+function renderShift(){
+  const el=$("#shiftContent");
+  const r=_shiftRange();
+  const label=_shiftState.view==="week"?(_shiftDateStr(r.start)+" 〜 "+_shiftDateStr(r.end)):(r.start.getFullYear()+"年"+(r.start.getMonth()+1)+"月");
+  const dates=_shiftListDates(), staffList=_shiftStaffList(), todayStr=_shiftDateStr(new Date()), wk=_shiftState.view==="week";
+  let h=`<div class="shift-toolbar">
+    <button class="sbtn" data-shift="prev">◀ 前</button>
+    <span class="shift-period">${label}</span>
+    <button class="sbtn" data-shift="next">次 ▶</button>
+    <button class="sbtn light" data-shift="this">今週</button>
+    <span class="shift-viewtoggle"><button class="${wk?'on':''}" data-shift="week">週</button><button class="${wk?'':'on'}" data-shift="month">月</button></span>
+  </div>
+  <div class="shift-legend">
+    <span><i style="background:#dcfce7;border:1.5px solid #16a34a"></i>確定</span>
+    <span><i style="background:#fef3c7;border:1.5px dashed #d97706"></i>希望</span>
+    <span><i style="background:#fee2e2;border:1.5px solid #dc2626"></i>欠勤</span>
+    <span style="margin-left:auto;font-size:10px">セルをクリックで編集</span>
+  </div>`;
+  if(!staffList.length){h+='<div style="text-align:center;padding:60px;color:#94a3b8">スタッフが登録されていません（チーム管理で追加してください）</div>';el.innerHTML=h;wireShiftToolbar(el);return;}
+  h+='<div class="shift-wrap2"><table class="shiftk"><thead><tr><th class="sstaff">スタッフ</th>';
+  dates.forEach(d=>{const ds=_shiftDateStr(d),dow=d.getDay();const lbl=["日","月","火","水","木","金","土"][dow];const dc=dow===0?"ssun":dow===6?"ssat":"";const tc=ds===todayStr?"stoday":"";h+=`<th class="${tc}"><div style="font-size:10px;color:#94a3b8">${d.getMonth()+1}/${d.getDate()}</div><div class="${dc}" style="font-weight:800">${lbl}</div></th>`;});
+  h+='<th class="scount">勤務日数</th></tr></thead><tbody>';
+  staffList.forEach(s=>{
+    const nn=normName(s.name);
+    const badge=s.role==="パート"?'<span class="pbadge">パート</span>':"";
+    h+=`<tr><td class="sstaff">${esc(s.name)}${badge}</td>`;
+    let wd=0;
+    dates.forEach(d=>{const ds=_shiftDateStr(d),key=nn+"||"+ds,e=shiftEntries[key],tc=ds===todayStr?"stoday":"";let content='<span class="sempty">―</span>',cls="";
+      if(e){ if(e.status==="off"){content="欠勤";cls="s-off";}
+        else{const t=(e.start||"")+((e.start||e.end)?"-":"")+(e.end||"");
+          if(e.status==="request"){content=t||"希望";cls="s-req";wd++;}
+          else{content=t||"出勤";cls="s-cfm";wd++;}}
+        if(e.note)content+=`<div style="font-size:9px;color:#64748b">${esc(e.note)}</div>`;
+      }
+      h+=`<td class="scellk ${cls} ${tc}" data-scell="${esc(s.name)}|${ds}">${content}</td>`;});
+    h+=`<td class="scount-cell">${wd}日</td></tr>`;
+  });
+  h+='</tbody></table></div>';
+  el.innerHTML=h;
+  wireShiftToolbar(el);
+  el.querySelectorAll("[data-scell]").forEach(td=>td.onclick=()=>{const[n,ds]=td.dataset.scell.split("|");shiftEditCell(n,ds);});
+}
+function shiftEditCell(name,ds){
+  const nn=normName(name),key=nn+"||"+ds,e=shiftEntries[key]||null;
+  let cur=e?e.status:"confirmed";
+  const start=e?(e.start||"09:00"):"09:00",end=e?(e.end||"18:00"):"18:00",note=e?(e.note||""):"";
+  let m=document.getElementById("shiftEditModal"); if(m)m.remove();
+  m=document.createElement("div"); m.id="shiftEditModal"; m.className="modal on";
+  m.innerHTML=`<div class="box" style="width:min(400px,96vw)">
+    <div class="mh"><h2>シフト編集</h2><button class="x" id="seX">×</button></div>
+    <div class="mb">
+      <div style="font-size:13px;color:var(--muted);margin-bottom:14px">${esc(name)}　/　${ds}</div>
+      <div class="field"><label>区分</label>
+        <div class="seg" id="seStatus">
+          <button data-st="confirmed" class="${cur==='confirmed'?'on':''}">確定</button>
+          <button data-st="request" class="${cur==='request'?'on':''}">希望</button>
+          <button data-st="off" class="${cur==='off'?'on':''}">欠勤</button>
+        </div></div>
+      <div class="field two" id="seTimes"><div><label>開始</label><input type="time" id="seStart" value="${start}"></div><div><label>終了</label><input type="time" id="seEnd" value="${end}"></div></div>
+      <div class="field"><label>メモ</label><input id="seNote" value="${esc(note)}" placeholder="任意"></div>
+    </div>
+    <div class="mf">${e?'<button class="btn sec sm" id="seDel" style="margin-right:auto">削除</button>':''}
+      <button class="btn sec sm" id="seCancel">キャンセル</button><button class="btn sm" id="seSave">保存</button></div>
+  </div>`;
+  document.body.appendChild(m);
+  const times=$("#seTimes"), syncTimes=()=>{times.style.display=cur==="off"?"none":"grid";};
+  syncTimes();
+  m.querySelectorAll("#seStatus button").forEach(b=>b.onclick=()=>{cur=b.dataset.st;m.querySelectorAll("#seStatus button").forEach(x=>x.classList.toggle("on",x===b));syncTimes();});
+  const close=()=>m.remove();
+  $("#seX").onclick=$("#seCancel").onclick=close;
+  const del=document.getElementById("seDel"); if(del)del.onclick=()=>{delete shiftEntries[key];close();renderShift();toast("シフトを削除しました");};
+  $("#seSave").onclick=()=>{shiftEntries[key]=cur==="off"?{status:"off"}:{status:cur,start:$("#seStart").value,end:$("#seEnd").value,note:$("#seNote").value};close();renderShift();toast("シフトを保存しました");};
+}
+/* サンプルの初期シフト（今週） */
+(function(){
+  const dates=_shiftListDates();
+  const set=(name,i,ent)=>{ if(dates[i]) shiftEntries[normName(name)+"||"+_shiftDateStr(dates[i])]=ent; };
+  ["田中","高橋","佐藤","伊藤","鈴木"].forEach(n=>{ for(let i=0;i<5;i++) set(n,i,{status:"confirmed",start:"09:00",end:"18:00",note:""}); });
+  set("佐藤",2,{status:"request",start:"13:00",end:"18:00",note:"午後のみ希望"});
+  set("伊藤",4,{status:"off"});
+  set("鈴木",1,{status:"confirmed",start:"10:00",end:"16:00",note:""});
+})();
+
+/* ============ 顧客カルテ（登記簿情報） ============ */
+const CUSTOMERS={};
+function custKind(name){return /株式会社|合同会社|有限|法人|サービス|運輸|工業|建設|土木|マーケット|ソリューション|商事|フーズ|ゲストハウス|ベーカリー|ダイニング/.test(name)?"法人":"個人";}
+function getCust(name){
+  if(!CUSTOMERS[name]){
+    const houjin=custKind(name)==="法人";
+    CUSTOMERS[name]={kind:custKind(name),shomei:name,houjinNo:"",honten:"",setsuritsu:"",shihonkin:"",kabushiki:"",kessanki:"",shiten:"",tel:"",kyoninka:"",
+      yakuin:houjin?[{role:"代表取締役",name:""}]:[],mokuteki:houjin?[""]:[],memo:""};
+  }
+  return CUSTOMERS[name];
+}
+/* サンプルの登記簿データ */
+Object.assign(getCust("大和建設工業株式会社"),{houjinNo:"1300-01-012345",honten:"熊本県熊本市中央区花畑町1-2-3",setsuritsu:"平成17年4月1日",shihonkin:"3,000万円",kabushiki:"600株",kessanki:"3月",shiten:"なし",tel:"096-000-0001",kyoninka:"建設業許可（熊本県知事 般-5 第00000号／建築一式・土木一式）",yakuin:[{role:"代表取締役",name:"大和 建一"},{role:"取締役",name:"大和 花子"},{role:"監査役",name:"山田 三郎"}],mokuteki:["建築工事の設計及び施工","土木工事の請負","不動産の売買・賃貸及び管理","前各号に附帯関連する一切の業務"]});
+Object.assign(getCust("熊本中央建設株式会社"),{houjinNo:"1300-01-023456",honten:"熊本県熊本市東区〇〇町4-5",setsuritsu:"平成22年6月15日",shihonkin:"1,000万円",kabushiki:"200株",kessanki:"9月",shiten:"なし",tel:"096-000-0002",kyoninka:"建設業許可（熊本県知事 般-3 第11111号／とび・土工）",yakuin:[{role:"代表取締役",name:"中央 太一"}],mokuteki:["とび・土工工事業","建設資材の販売","前各号に附帯する一切の業務"]});
+Object.assign(getCust("みなと介護サービス"),{houjinNo:"1300-05-034567",honten:"熊本県熊本市西区〇〇1-1",setsuritsu:"平成28年9月1日",shihonkin:"500万円",kabushiki:"100株",kessanki:"3月",shiten:"なし",tel:"096-000-0003",kyoninka:"介護事業所指定／特定技能所属機関",yakuin:[{role:"代表取締役",name:"港 美奈子"}],mokuteki:["介護福祉サービスの提供","訪問介護事業","前各号に附帯する一切の業務"]});
+Object.assign(getCust("株式会社城北運輸"),{houjinNo:"1300-01-045678",honten:"熊本県熊本市北区〇〇2-2",setsuritsu:"平成15年11月20日",shihonkin:"2,000万円",kabushiki:"400株",kessanki:"12月",shiten:"八代営業所",tel:"096-000-0004",kyoninka:"一般貨物自動車運送事業許可",yakuin:[{role:"代表取締役",name:"城北 運蔵"},{role:"取締役",name:"城北 貨子"}],mokuteki:["一般貨物自動車運送事業","倉庫業","前各号に附帯する一切の業務"]});
+Object.assign(getCust("株式会社ひごフーズ"),{houjinNo:"1300-01-056789",honten:"熊本県熊本市中央区〇〇3-3",setsuritsu:"令和2年4月1日",shihonkin:"800万円",kabushiki:"160株",kessanki:"6月",shiten:"なし",tel:"096-000-0005",kyoninka:"飲食店営業許可・食品製造業許可",yakuin:[{role:"代表取締役",name:"肥後 食郎"}],mokuteki:["飲食店の経営","食品の製造・加工及び販売","前各号に附帯する一切の業務"]});
+
+function openCustomer(name){
+  const cust=getCust(name),houjin=cust.kind==="法人";
+  const cs=CASES.filter(c=>c.cust===name);
+  const field=(k,label,ph="")=>`<div class="rowf"><div class="k">${label}</div><input value="${esc(cust[k])}" data-cf="${k}" placeholder="${esc(ph)}"></div>`;
+  const reg=houjin
+    ?[field("shomei","商号（名称）"),field("houjinNo","会社法人等番号","例：1300-01-012345"),field("honten","本店所在地"),field("setsuritsu","設立年月日"),field("shihonkin","資本金の額"),field("kabushiki","発行済株式総数"),field("kessanki","決算期"),field("shiten","支店・営業所"),field("tel","電話番号"),field("kyoninka","許認可・登録")].join("")
+    :[field("shomei","氏名"),field("honten","住所"),field("tel","電話番号")].join("");
+  const ykHtml=houjin?(cust.yakuin.map((y,i)=>`<div class="tc-mem" style="padding:6px 0">
+      <input class="nm" style="flex:0 0 120px;background:#fff;border:1px solid var(--line)" value="${esc(y.role)}" data-yk="role:${i}" placeholder="役職">
+      <input class="nm" style="background:#fff;border:1px solid var(--line)" value="${esc(y.name)}" data-yk="name:${i}" placeholder="氏名">
+      <button class="del" data-ykdel="${i}" title="削除">×</button></div>`).join("")||'<div style="color:var(--muted);font-size:13px">未登録</div>'):"";
+  const mkHtml=houjin?(cust.mokuteki.map((m,i)=>`<div class="tc-mem" style="padding:6px 0">
+      <input class="nm" style="background:#fff;border:1px solid var(--line)" value="${esc(m)}" data-mk="${i}" placeholder="事業目的">
+      <button class="del" data-mkdel="${i}" title="削除">×</button></div>`).join("")||'<div style="color:var(--muted);font-size:13px">未登録</div>'):"";
+  const caseHtml=cs.map(c=>{const tc=TYPE_COLOR[c.type];return `<div class="dl-item" data-open="${c.id}" style="padding:10px 0">
+      <span class="type-tag" style="background:${tc.bg};color:${tc.fg}">${c.type}</span>
+      <div class="dinfo"><div class="t">${esc(c.title)}</div><div class="m">${c.staff}・期限 ${c.due}</div></div>
+      <span class="badge ${STATUS_CLS[c.status]}">${c.status}</span></div>`;}).join("")||'<div style="color:var(--muted);font-size:13px">案件はありません。</div>';
+
+  $("#drawer").innerHTML=`
+    <div class="dw-head">
+      <div class="row1"><span class="type-tag" style="background:#eef1f5;color:#475569">${cust.kind}</span>
+        <span class="cid mono">顧客カルテ</span><button class="x" id="dwX">×</button></div>
+      <h2>${esc(name)}</h2><div class="cust">登記簿・基本情報</div>
+    </div>
+    <div class="dw-body">
+      <div class="dw-sec"><h3><span class="dot"></span>登記簿情報</h3><div class="cust-reg">${reg}</div></div>
+      ${houjin?`<div class="dw-sec"><h3><span class="dot"></span>役員<button class="btn sec sm" id="addYk" style="margin-left:auto;padding:3px 10px">＋ 役員</button></h3><div id="ykList">${ykHtml}</div></div>`:""}
+      ${houjin?`<div class="dw-sec"><h3><span class="dot"></span>事業目的<button class="btn sec sm" id="addMk" style="margin-left:auto;padding:3px 10px">＋ 目的</button></h3><div id="mkList">${mkHtml}</div></div>`:""}
+      <div class="dw-sec"><h3><span class="dot"></span>この顧客の案件（${cs.length}）</h3>${caseHtml}</div>
+      <div class="dw-sec"><h3><span class="dot"></span>備考</h3><textarea class="memo" id="custMemo" placeholder="社内メモ">${esc(cust.memo)}</textarea></div>
+    </div>
+    <div class="dw-foot"><button class="btn sec sm" id="dwClose">閉じる</button><button class="btn sm" id="custSave">保存</button></div>`;
+  $("#drawer").classList.add("on"); $("#scrim").classList.add("on");
+  $("#dwX").onclick=$("#dwClose").onclick=closeDrawer;
+  $("#drawer").querySelectorAll("[data-cf]").forEach(inp=>inp.onchange=()=>{cust[inp.dataset.cf]=inp.value;});
+  $("#drawer").querySelectorAll("[data-yk]").forEach(inp=>inp.onchange=()=>{const[f,i]=inp.dataset.yk.split(":");cust.yakuin[+i][f]=inp.value;});
+  $("#drawer").querySelectorAll("[data-ykdel]").forEach(b=>b.onclick=()=>{cust.yakuin.splice(+b.dataset.ykdel,1);openCustomer(name);});
+  $("#drawer").querySelectorAll("[data-mk]").forEach(inp=>inp.onchange=()=>{cust.mokuteki[+inp.dataset.mk]=inp.value;});
+  $("#drawer").querySelectorAll("[data-mkdel]").forEach(b=>b.onclick=()=>{cust.mokuteki.splice(+b.dataset.mkdel,1);openCustomer(name);});
+  const ay=$("#addYk"); if(ay)ay.onclick=()=>{cust.yakuin.push({role:"取締役",name:""});openCustomer(name);};
+  const am=$("#addMk"); if(am)am.onclick=()=>{cust.mokuteki.push("");openCustomer(name);};
+  $("#custSave").onclick=()=>{cust.memo=$("#custMemo").value;logAct("UPDATE","persons",name,"登記簿・基本情報を保存");closeDrawer();toast("顧客情報を保存しました");};
+}
+
+/* ============ 書類生成：国交省 委任状（建設特定技能受入計画・正規様式） ============ */
+/* docs/ininjou.html「委任状（変更）」の文言をそのまま移植（受任者は当事務所、委任者は顧客登記簿から差込） */
+var KOKKO_ININ_TPL = "<div class=\"doc\"><div style=\"font-size:16pt;font-weight:bold;text-align:center;letter-spacing:8px;margin-bottom:8mm;\">委　　　任　　　状</div><div style=\"font-size:12pt;font-weight:bold;margin-bottom:4mm;\">受任者</div><div style=\"font-size:9pt;margin-bottom:8mm;margin-left:2em;\"><div>所在地：{{aAddr}}</div><div>電話番号：{{aTel}}</div><div>代理人氏名：{{aRep}}</div><div style=\"margin-left:2em;\">（事務所名称又は法人名称＋代表行政書士氏名＋行政書士登録番号）</div><div>担当者氏名：{{aTanto}}</div></div><div style=\"font-size:9pt;margin-bottom:6mm;\">（注）個人事務所の場合：事務所代表者の事務所を行政書士証票と同一に記載すること。<br>　　　行政書士法人の場合：法人代表者の事業所（当該事務所が従たる事務所である場合にはその旨）を行政書士証票と同一に記載すること。</div><div style=\"font-size:9pt;margin-bottom:6mm;\">上記のものを代理人と定め、下記の権限を委任します。</div><div style=\"font-size:9pt;font-weight:bold;margin-bottom:3mm;\">建設特定技能受け入れ計画のオンライン申請等について</div><div style=\"font-size:9pt;margin-bottom:2mm;{{hlNew}}\"{{clkNew}}>{{cbNew}}　新規申請に関する次の事項</div><div style=\"font-size:9pt;margin-bottom:2mm;{{hlChange}}\"{{clkChange}}>{{cbChange}}　変更申請に関する次の移行</div><div style=\"font-size:9pt;margin-bottom:4mm;{{hlNotify}}\"{{clkNotify}}>{{cbNotify}}　変更届け出に関する次の事項</div><div style=\"font-size:9pt;font-weight:bold;margin-bottom:2mm;\">（注）上記いずれか一つに☑選択すること。複数選択は、委任事項が不明確となるため不可。</div><div style=\"font-size:9pt;margin-bottom:1mm;\">☑建設特定技能受入計画の申請又は届出に必要な書類の作成及び収集</div><div style=\"font-size:9pt;margin-bottom:1mm;\">☑外国人就労管理システムへの入力および当該システムを利用した代理申請</div><div style=\"font-size:9pt;margin-bottom:2mm;margin-left:2em;\">（適正な就労管理及び労働環境の確保に関する事項の宣誓については、宣誓内容を精続受入れ企業に説明してその同意を得たうえで、この同意先生の代理含む）</div><div style=\"font-size:9pt;margin-bottom:1mm;\">☑申請内容の差し戻しによる補正及び追加資料の提出</div><div style=\"font-size:9pt;margin-bottom:1mm;\">☑審査長との渉外調整（申請内容等に関する照会の対応等の一切の行為）</div><div style=\"font-size:9pt;margin-bottom:1mm;\">☑申請の取下げ及び再申請</div><div style=\"font-size:9pt;margin-bottom:3mm;\">☑建設特定技能受入計画認定証の受領に関する件</div><div style=\"font-size:9pt;font-weight:bold;margin-bottom:6mm;\">（注）上記に該当する箇所に☑選択すること。複数選択可</div><div style=\"font-size:9pt;text-align:right;margin-bottom:2mm;\">以上</div><div style=\"font-size:9pt;margin-bottom:6mm;\">西暦　　　{{docDate}}</div><div style=\"font-size:9pt;\"><div style=\"margin-bottom:2mm;\">住　　所　　{{coAddr}}</div><div style=\"margin-bottom:2mm;\">氏名又は法人名称：　{{coName}}</div><div style=\"margin-bottom:2mm;\">電話番号：{{coTel}}</div><div>役職・代表者名：　{{repTitle}}　{{repName}}　　㊞</div></div></div>";
+let docData={
+  appType:"change",
+  docDate:(new Date()).toISOString().slice(0,10),
+  aAddr:"（〒860-0000）熊本県熊本市中央区〇〇1-2-3　〇〇ビル3階",
+  aTel:"096-000-0000",
+  aOffice:"GYOSEI行政書士事務所",
+  aName:"",
+  aReg:"第00000000号",
+  aTanto:"",
+  cAddr:"", cName:"", cTel:"", cRepTitle:"", cRepName:""
+};
+function seireki(iso){const d=new Date(iso);if(isNaN(d))return"　　　年　月　日";return d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日";}
+function renderDocForm(){
+  const custs=[...new Set(CASES.map(c=>c.cust))].sort();
+  const F=(k,label,ph="")=>`<div class="field"><label>${label}</label><input data-df="${k}" value="${esc(docData[k])}" placeholder="${esc(ph)}"></div>`;
+  const TA=(k,label)=>`<div class="field"><label>${label}</label><textarea data-df="${k}" rows="2">${esc(docData[k])}</textarea></div>`;
+  $("#docForm").innerHTML=`
+    <div class="doc-formtitle">🏗 国交省 委任状（建設特定技能受入計画）</div>
+    <div class="field"><label style="color:var(--seal)">申請種別 ※必須</label>
+      <select data-df="appType">
+        <option value="change" ${docData.appType==="change"?"selected":""}>変更申請</option>
+        <option value="new" ${docData.appType==="new"?"selected":""}>新規申請</option>
+        <option value="notify" ${docData.appType==="notify"?"selected":""}>変更届け出</option>
+      </select></div>
+    <div class="field"><label>書類作成日（西暦）</label><input type="date" data-df="docDate" value="${esc(docData.docDate)}"></div>
+    <div class="doc-sub">委任者（所属機関）— 顧客から自動入力</div>
+    <div class="field"><label>顧客を選択</label><select id="dCust"><option value="">選択して登記簿情報を反映…</option>${custs.map(n=>`<option>${esc(n)}</option>`).join("")}</select></div>
+    ${TA("cAddr","住所")}
+    ${F("cName","氏名又は法人名称")}
+    ${F("cTel","電話番号")}
+    ${F("cRepTitle","代表役職")}
+    ${F("cRepName","代表者名")}
+    <div class="doc-sub">受任者（代理人・当事務所）</div>
+    ${TA("aAddr","所在地")}
+    ${F("aTel","電話番号")}
+    ${F("aOffice","事務所名称／法人名称")}
+    ${F("aName","代表行政書士 氏名")}
+    ${F("aReg","登録番号")}
+    ${F("aTanto","担当者氏名")}`;
+  $("#docForm").querySelectorAll("[data-df]").forEach(el=>{
+    const ev = el.tagName==="SELECT" ? "change":"input";
+    el.addEventListener(ev,()=>{docData[el.dataset.df]=el.value;renderIninjo();});
+  });
+  $("#dCust").onchange=e=>{const n=e.target.value;if(!n)return;const c=getCust(n);
+    docData.cAddr=c.honten||"";docData.cName=c.shomei||n;docData.cTel=c.tel||"";
+    const rep=(c.yakuin||[]).find(y=>/代表/.test(y.role))||(c.yakuin&&c.yakuin[0]);
+    docData.cRepTitle=rep?rep.role:"";docData.cRepName=rep?rep.name:"";
+    renderDocForm();renderIninjo();toast(n+" の登記簿情報を反映しました");};
+}
+function _ininHl(sel){return sel?'background:#d1fae5;border-left:3px solid #059669;padding:2px 6px;cursor:pointer;':'padding:2px 6px;cursor:pointer;';}
+function renderIninjo(){
+  const d=docData, at=d.appType||'change';
+  const aRep=`${esc(d.aOffice)}　${esc(d.aName)}　　　（登録番号：${esc(d.aReg)}）`;
+  const html=KOKKO_ININ_TPL
+    .replace('{{aAddr}}',esc(d.aAddr))
+    .replace('{{aTel}}',esc(d.aTel))
+    .replace('{{aRep}}',aRep)
+    .replace('{{aTanto}}',esc(d.aTanto))
+    .replace('{{hlNew}}',_ininHl(at==='new')).replace('{{clkNew}}',' data-appset="new"')
+    .replace('{{hlChange}}',_ininHl(at==='change')).replace('{{clkChange}}',' data-appset="change"')
+    .replace('{{hlNotify}}',_ininHl(at==='notify')).replace('{{clkNotify}}',' data-appset="notify"')
+    .replace('{{cbNew}}',at==='new'?'☑':'□')
+    .replace('{{cbChange}}',at==='change'?'☑':'□')
+    .replace('{{cbNotify}}',at==='notify'?'☑':'□')
+    .replace('{{docDate}}',esc(seireki(d.docDate)))
+    .replace('{{coAddr}}',esc(d.cAddr))
+    .replace('{{coName}}',esc(d.cName))
+    .replace('{{coTel}}',esc(d.cTel))
+    .replace('{{repTitle}}',esc(d.cRepTitle))
+    .replace('{{repName}}',esc(d.cRepName));
+  $("#ininjoPaper").innerHTML=html;
+  $("#ininjoPaper").querySelectorAll("[data-appset]").forEach(el=>el.onclick=()=>{
+    docData.appType=el.dataset.appset;
+    const s=$("#docForm").querySelector('[data-df="appType"]'); if(s)s.value=docData.appType;
+    renderIninjo();
+  });
+}
+/* ============ タスク管理・担当者別集計・変更履歴ログ（アンシス index.html を移植） ============ */
+const CURRENT_USER="田中";
+const TASK_PRESETS=["質問票作成（ヒアリングフォーム）","基本情報入力","1-6作成","サイン書類作成","企業押印書類作成","企業押印依頼","スキャン作成","窓口申請準備","オンライン申請","窓口申請","追加資料提出","預かり証作成","郵送交付","国交省申請","国交省修正","推薦票取り寄せ","書類作成","書類収集","翻訳","戸籍等の収集","決算変更届の作成"];
+const TASK_ST_CLS={"未着手":"todo","着手中":"doing","完了":"done","保留":"hold"};
+let TASK_SEQ=0, TASKS=[];
+let taskFilter="active";
+function nowStr(){const d=new Date(),p=n=>("0"+n).slice(-2);return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());}
+
+/* ---- 変更履歴・ログ ---- */
+let ACTIVITY=[];
+const OP_LABELS={INSERT:{l:"➕ 新規",c:"#16a34a",bg:"#dcfce7"},UPDATE:{l:"📝 更新",c:"#2563eb",bg:"#dbeafe"},DELETE:{l:"🗑️ 削除",c:"#dc2626",bg:"#fee2e2"}};
+const TABLE_LABELS={cases:"📋 案件",doc_tasks:"✅ タスク",persons:"👥 顧客",companies:"🏢 所属機関",shift:"📅 シフト",team:"👥 チーム",inin:"📄 委任状"};
+function logAct(op,table,target,detail){
+  ACTIVITY.unshift({t:nowStr(),op,table,target,detail,who:CURRENT_USER});
+  const v=document.getElementById("view-logs"); if(v&&v.classList.contains("on"))renderLogs();
+}
+function renderLogs(){
+  const el=$("#logsContent");
+  let h=`<div class="log-bar"><div class="rescount">全${ACTIVITY.length}件の変更履歴（新しい順）</div><button class="btn sec sm" id="logCsv">⬇ CSVエクスポート</button></div>`;
+  h+='<div class="log-wrap"><table class="logt"><thead><tr><th>日時</th><th>操作</th><th>対象</th><th>内容</th><th>担当</th></tr></thead><tbody>';
+  h+=(ACTIVITY.map(a=>{const op=OP_LABELS[a.op]||{l:a.op,c:"#475569",bg:"#eef1f5"},tl=TABLE_LABELS[a.table]||a.table;
+    return `<tr><td class="log-time">${a.t}</td>
+      <td><span class="op-badge" style="color:${op.c};background:${op.bg}">${op.l}</span> <span style="font-size:12px;color:var(--muted)">${tl}</span></td>
+      <td style="font-weight:600">${esc(a.target)}</td><td style="color:var(--ink-2)">${esc(a.detail||"")}</td><td>${esc(a.who)}</td></tr>`;}).join(""))
+    ||'<tr><td colspan="5" class="empty">履歴はまだありません。</td></tr>';
+  h+='</tbody></table></div>';
+  el.innerHTML=h;
+  $("#logCsv").onclick=exportLogsCsv;
+}
+function exportLogsCsv(){
+  const rows=[["日時","操作","対象テーブル","対象","内容","担当"]].concat(ACTIVITY.map(a=>[a.t,a.op,a.table,a.target,a.detail||"",a.who]));
+  const csv="\uFEFF"+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(",")).join("\n");
+  const blob=new Blob([csv],{type:"text/csv"});const url=URL.createObjectURL(blob);const a=document.createElement("a");
+  a.href=url;a.download="activity_log_"+new Date().toISOString().slice(0,10)+".csv";a.click();URL.revokeObjectURL(url);
+  toast("ログをCSVで書き出しました");
+}
+
+/* ---- 案件ごとのタスク（依頼） ---- */
+function taskDueColor(t){ if(t.status==="完了"||!t.due) return "var(--muted)"; const d=dday(t.due); return d<0?"var(--alert)":d<=3?"var(--warn)":"var(--muted)"; }
+function renderCaseTasksHtml(caseId){
+  const list=TASKS.filter(t=>t.caseId===caseId);
+  const rows=list.map(t=>`<div class="task-row">
+    <button class="task-status ts-${TASK_ST_CLS[t.status]}" onclick="cycleTaskStatus('${t.id}','${caseId}')" title="クリックで状態変更">${t.status}</button>
+    <div class="task-main"><div class="task-name">${esc(t.name)}${t.urgent&&t.status!=="完了"?' <span class="turg">至急</span>':""}</div>
+      <div class="task-meta">依頼先 ${esc(t.assignee||"未割当")}・依頼者 ${esc(t.requester)}${t.due?`・<span style="color:${taskDueColor(t)}">期限 ${t.due}</span>`:""}</div></div>
+    <button class="task-del" onclick="delCaseTask('${t.id}','${caseId}')" title="削除">×</button>
+  </div>`).join("")||'<div style="color:var(--muted);font-size:13px;padding:4px 0">タスクはありません。下から依頼できます。</div>';
+  const opts=TASK_PRESETS.map(n=>`<option>${n}</option>`).join("");
+  const staffOpts=allStaff().map(s=>`<option>${esc(s)}</option>`).join("");
+  return rows+`<div class="task-add">
+    <select id="ct_name">${opts}</select>
+    <input id="ct_free" placeholder="自由入力（任意・入力時はこちらを優先）">
+    <div class="task-add2">
+      <select id="ct_assignee" style="flex:1;min-width:120px"><option value="">依頼先を選択…</option>${staffOpts}</select>
+      <input id="ct_due" type="date" style="flex:0 0 auto">
+      <label class="turgchk"><input type="checkbox" id="ct_urgent">至急</label>
+      <button class="btn sm" onclick="addCaseTask('${caseId}')">＋ 依頼</button>
+    </div>
+  </div>`;
+}
+function addCaseTask(caseId){
+  const free=($("#ct_free").value||"").trim();
+  const name=free||$("#ct_name").value;
+  if(!name){toast("業務を選ぶか入力してください");return;}
+  const assignee=$("#ct_assignee").value, due=$("#ct_due").value, urgent=$("#ct_urgent").checked;
+  TASKS.push({id:"T"+(++TASK_SEQ),caseId,name,assignee,requester:CURRENT_USER,due,status:"未着手",urgent,created:nowStr()});
+  logAct("INSERT","doc_tasks",name,"依頼先 "+(assignee||"未割当"));
+  openCase(caseId);
+  const v=document.getElementById("view-taskmgr"); if(v&&v.classList.contains("on"))renderTaskmgr();
+  toast("タスクを依頼しました");
+}
+function cycleTaskStatus(id,caseId){
+  const t=TASKS.find(x=>x.id===id); if(!t)return;
+  const order=["未着手","着手中","完了","保留"]; t.status=order[(order.indexOf(t.status)+1)%order.length];
+  logAct("UPDATE","doc_tasks",t.name,"状態→"+t.status);
+  if(caseId&&$("#drawer").classList.contains("on"))openCase(caseId);
+  const v=document.getElementById("view-taskmgr"); if(v&&v.classList.contains("on"))renderTaskmgr();
+}
+function delCaseTask(id,caseId){
+  const i=TASKS.findIndex(x=>x.id===id); if(i<0)return; const nm=TASKS[i].name; TASKS.splice(i,1);
+  logAct("DELETE","doc_tasks",nm,"");
+  if(caseId&&$("#drawer").classList.contains("on"))openCase(caseId);
+  const v=document.getElementById("view-taskmgr"); if(v&&v.classList.contains("on"))renderTaskmgr();
+}
+
+/* ---- タスク管理（担当者別に集約：アンシスのタスク一覧） ---- */
+function renderTaskmgr(){
+  const el=$("#taskmgrContent");
+  const filtered=TASKS.filter(t=> taskFilter==="active"?t.status!=="完了": taskFilter==="done"?t.status==="完了":true);
+  const by={}; filtered.forEach(t=>{const k=t.assignee||"（未割当）";(by[k]=by[k]||[]).push(t);});
+  const keys=Object.keys(by).sort();
+  let h=`<div class="tm-toolbar">
+    <select class="fsel" id="tmFilter">
+      <option value="active" ${taskFilter==="active"?"selected":""}>未完了のみ</option>
+      <option value="done" ${taskFilter==="done"?"selected":""}>完了のみ</option>
+      <option value="all" ${taskFilter==="all"?"selected":""}>すべて</option>
+    </select><span class="rescount">全${filtered.length}件</span></div>`;
+  if(!filtered.length){ h+='<div class="empty" style="background:var(--panel);border:1px solid var(--line);border-radius:12px">該当するタスクはありません。</div>'; el.innerHTML=h; $("#tmFilter").onchange=e=>{taskFilter=e.target.value;renderTaskmgr();}; return; }
+  keys.forEach(k=>{
+    h+=`<div class="tm-group"><div class="tm-ghead">👤 ${esc(k)}（${by[k].length}件）</div>`;
+    by[k].slice().sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999")).forEach(t=>{
+      const c=CASES.find(x=>x.id===t.caseId)||{}, done=t.status==="完了";
+      let dc="var(--muted)"; if(t.due&&!done){const d=dday(t.due);dc=d<0?"var(--alert)":d<=3?"var(--warn)":"var(--muted)";}
+      h+=`<div class="tm-card ${done?'done':''}">
+        <button class="task-status ts-${TASK_ST_CLS[t.status]}" onclick="cycleTaskStatus('${t.id}','')">${t.status}</button>
+        <div class="tm-name">${done?"<s>":""}📋 ${esc(t.name)}${done?"</s>":""}${t.urgent&&!done?' <span class="turg">至急</span>':""}
+          <div style="font-size:11.5px;color:var(--muted);font-weight:400">依頼者 ${esc(t.requester)}</div></div>
+        <span class="tm-case" data-open="${t.caseId}">${esc(c.cust||"—")}</span>
+        <span class="tm-due" style="color:${dc}">${t.due?("📅 "+t.due):"期限なし"}</span>
+      </div>`;
+    });
+    h+='</div>';
+  });
+  el.innerHTML=h;
+  $("#tmFilter").onchange=e=>{taskFilter=e.target.value;renderTaskmgr();};
+}
+
+/* ---- 担当者別案件集計（審査前アクティブ案件） ---- */
+function renderStaffStats(){
+  const el=$("#staffstatsContent");
+  const activeStatuses=["受任","書類収集","書類作成"];
+  const active=CASES.filter(c=>activeStatuses.includes(c.status));
+  const by={}; active.forEach(c=>{(by[c.staff]=by[c.staff]||[]).push(c);});
+  const keys=Object.keys(by).sort((a,b)=>by[b].length-by[a].length);
+  let h=`<div class="rescount" style="margin-bottom:14px">💡 <b>審査前のアクティブ案件</b>（受任・書類収集・書類作成）を担当者別に集計します。申請済・完了は除外。</div>`;
+  if(!keys.length){ el.innerHTML=h+'<div class="empty">アクティブ案件がありません。</div>'; return; }
+  h+='<div class="ss-grid">';
+  keys.forEach(k=>{
+    const cs=by[k];
+    const soon=cs.filter(c=>{const d=dday(c.due);return d>=0&&d<=7;}).length;
+    const over=cs.filter(c=>dday(c.due)<0).length;
+    const tc={}; cs.forEach(c=>tc[c.type]=(tc[c.type]||0)+1);
+    h+=`<div class="ss-card"><div class="ss-head"><span class="ss-name">👤 ${esc(k)}</span><span class="ss-total">${cs.length}</span></div>
+      <div class="ss-body">
+        <div class="ss-line"><span>期限7日以内</span><span class="${soon?'warn':''}">${soon}件</span></div>
+        <div class="ss-line"><span>期限超過</span><span class="${over?'alert':''}">${over}件</span></div>
+        <div class="ss-types">${Object.entries(tc).map(([t,n])=>`<span>${t} ${n}</span>`).join("")}</div>
+      </div></div>`;
+  });
+  el.innerHTML=h+'</div>';
+}
+
+/* ---- サンプルの初期タスク・ログ ---- */
+(function(){
+  const t=(ci,name,assignee,dueOff,status,urgent)=>{ if(CASES[ci]) TASKS.push({id:"T"+(++TASK_SEQ),caseId:CASES[ci].id,name,assignee,requester:CURRENT_USER,due:daysFromNow(dueOff),status,urgent,created:nowStr()}); };
+  t(0,"サイン書類作成","田中",2,"着手中",false);
+  t(0,"1-6作成","佐藤",5,"未着手",true);
+  t(4,"国交省申請","高橋",4,"未着手",false);
+  t(4,"推薦票取り寄せ","高橋",1,"着手中",false);
+  t(7,"戸籍等の収集","田中",6,"未着手",false);
+  t(9,"決算変更届の作成","伊藤",3,"完了",false);
+  t(14,"窓口申請準備","鈴木",1,"未着手",true);
+  t(11,"追加資料提出","佐藤",8,"未着手",false);
+  const seed=(op,table,target,detail,who,ago)=>{const d=new Date();d.setMinutes(d.getMinutes()-ago);const p=n=>("0"+n).slice(-2);ACTIVITY.push({t:d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes()),op,table,target,detail,who});};
+  seed("INSERT","cases","建設業許可 新規（知事・建築一式）","大和建設工業株式会社","高橋",480);
+  seed("UPDATE","cases","就労ビザ（技人国）更新","状態→書類作成","田中",300);
+  seed("INSERT","doc_tasks","国交省申請","依頼先 高橋","田中",210);
+  seed("UPDATE","persons","大和建設工業株式会社","登記簿・基本情報を保存","田中",120);
+  seed("UPDATE","doc_tasks","決算変更届の作成","状態→完了","伊藤",30);
+})();
+
+/* ============ 事件簿・請求・売上モジュール（ワイズ「行政書士事件簿作成システム」相当） ============ */
+const JIMUSHO={name:"GYOSEI行政書士事務所",gyosei:"行政書士　（氏名）",zip:"〒860-0000",addr:"熊本県熊本市中央区〇〇1-2-3",tel:"TEL 096-000-0000",fax:"FAX 096-000-0001",bank:"口座名義　GYOSEI行政書士事務所／〇〇銀行 〇〇支店（普通）0000000"};
+let MASTERS={
+  gyomu:["建設業許可申請","経営状況分析申請","経営規模等評価申請及び総合評定値請求申請","建設業変更届出","建設業許可更新申請","宅地建物取引業者免許申請","産業廃棄物処理業許可申請","農地転用許可申請","飲食店営業許可","会社設立","在留資格変更","車庫証明","自動車名義変更","遺産分割協議書作成"],
+  hosyu:["建設業許可申請","経営状況分析申請","建設業許可更新申請","決算変更届（事業年度終了届）","在留資格変更","在留資格認定証明書交付申請","車庫証明","自動車名義変更","会社設立","飲食店営業許可","農地転用許可申請","遺産分割協議書作成","指名願申請"],
+  tatekae:["登録免許税","収入印紙","証紙代","申請手数料","交通費","郵送料","謄本取得実費","戸籍取得実費"],
+  nyukin:["前受金","着手金","中間金","入金","残金"]
+};
+let billState={caseId:null};
+let salesGroupBy="cust";
+function yen(n){return "¥"+(Math.round(n||0)).toLocaleString();}
+function todayNum(){const d=new Date(),p=n=>("0"+n).slice(-2);return ""+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-01";}
+
+function ensureBill(c){
+  if(!c.bill) c.bill={juchuNo:"",taxMode:"税抜",taxRate:10,gensei:false,genseiRate:10.21,shimebi:"末日",
+    hosyu:[],tatekae:[],nyukin:[],mitsumoriNo:"",mitsumoriDate:"",seikyuNo:"",seikyuDate:"",ryoshuNo:"",ryoshuDate:""};
+  return c.bill;
+}
+function computeBill(c){
+  const b=ensureBill(c);
+  const hosyu=(b.hosyu||[]).reduce((s,x)=>s+(+x.amt||0),0);
+  const rate=b.taxMode==="税込"?0:(+b.taxRate||0);
+  const shohi=Math.round(hosyu*rate/100);
+  const gensei=b.gensei?Math.round(hosyu*(+b.genseiRate||0)/100):0;
+  const gokei=hosyu+shohi-gensei;
+  const tatekae=(b.tatekae||[]).reduce((s,x)=>s+(+x.amt||0),0);
+  const seikyu=gokei+tatekae;
+  const nyukin=(b.nyukin||[]).reduce((s,x)=>s+(+x.amt||0),0);
+  return {hosyu,shohi,gensei,gokei,tatekae,seikyu,nyukin,zandaka:seikyu-nyukin};
+}
+
+/* ---- 事件簿・請求一覧 ---- */
+function renderLedger(){
+  const el=$("#ledgerContent");
+  const q=(el._q||"").toLowerCase();
+  const list=CASES.filter(c=>!q||(c.cust+c.title).toLowerCase().includes(q));
+  let tS=0,tN=0,tZ=0;
+  let rows=list.map(c=>{const m=computeBill(c);tS+=m.seikyu;tN+=m.nyukin;tZ+=m.zandaka;
+    const zc=m.zandaka>0?"var(--alert)":"var(--muted)";
+    return `<tr data-billopen="${c.id}"><td class="cid">${c.id}</td><td class="ctitle">${esc(c.cust)}</td>
+      <td>${esc(c.title)}</td><td>${esc(c.staff)}</td>
+      <td class="mono" style="text-align:right">${yen(m.seikyu)}</td>
+      <td class="mono" style="text-align:right">${yen(m.nyukin)}</td>
+      <td class="mono" style="text-align:right;color:${zc}">${yen(m.zandaka)}</td></tr>`;}).join("");
+  el.innerHTML=`<div class="filters"><div class="search" style="width:280px"><span style="color:var(--muted)">⌕</span>
+      <input id="ledgerSearch" placeholder="顧客名・業務で検索" value="${esc(el._q||"")}"></div>
+      <div class="fspace"></div><button class="btn sec sm" id="ledgerCsv">⬇ Excel(CSV)出力</button></div>
+    <div class="tbl-wrap"><table><thead><tr><th>コード</th><th>顧客名</th><th>業務内容</th><th>担当</th>
+      <th style="text-align:right">請求額</th><th style="text-align:right">入金額</th><th style="text-align:right">残高</th></tr></thead>
+      <tbody>${rows||'<tr><td colspan="7" class="empty">データがありません</td></tr>'}</tbody></table></div>
+    <div class="ledger-foot"><span>請求額計 <b>${yen(tS)}</b></span><span>入金額計 <b>${yen(tN)}</b></span><span>残高計 <b>${yen(tZ)}</b></span></div>`;
+  $("#ledgerSearch").oninput=e=>{el._q=e.target.value;renderLedger();};
+  $("#ledgerSearch").focus(); $("#ledgerSearch").setSelectionRange(9999,9999);
+  $("#ledgerCsv").onclick=()=>{
+    const rows=[["コード","顧客名","業務内容","担当","請求額","入金額","残高"]].concat(list.map(c=>{const m=computeBill(c);return [c.id,c.cust,c.title,c.staff,m.seikyu,m.nyukin,m.zandaka];}));
+    dlCsv(rows,"事件簿一覧");
+  };
+}
+function dlCsv(rows,name){
+  const csv="\uFEFF"+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(",")).join("\n");
+  const blob=new Blob([csv],{type:"text/csv"});const url=URL.createObjectURL(blob);const a=document.createElement("a");
+  a.href=url;a.download=name+"_"+new Date().toISOString().slice(0,10)+".csv";a.click();URL.revokeObjectURL(url);
+  toast("CSVで書き出しました");
+}
+
+/* ---- 請求編集（事件簿編集） ---- */
+function openBillEdit(id){ billState.caseId=id; switchView("billedit"); }
+function _rowsHtml(kind,arr,amtLabel){
+  const listId=kind==="hosyu"?"dlHosyu":kind==="tatekae"?"dlTatekae":"dlNyukin";
+  return arr.map((x,i)=>`<tr>
+    <td style="width:70px"><input value="${esc(x.d||"")}" placeholder="月日" onchange="updateBillRow('${kind}',${i},'d',this.value)"></td>
+    <td><input list="${listId}" value="${esc(x.name||"")}" placeholder="件名" onchange="updateBillRow('${kind}',${i},'name',this.value)"></td>
+    <td class="amt" style="width:110px"><input type="number" value="${x.amt||""}" placeholder="${amtLabel}" onchange="updateBillRow('${kind}',${i},'amt',this.value)"></td>
+    <td><input value="${esc(x.note||"")}" placeholder="摘要" onchange="updateBillRow('${kind}',${i},'note',this.value)"></td>
+    <td class="del"><button onclick="delBillRow('${kind}',${i})" title="削除">×</button></td></tr>`).join("");
+}
+function renderBillEdit(){
+  const el=$("#billeditContent");
+  const c=CASES.find(x=>x.id===billState.caseId);
+  if(!c){ el.innerHTML='<div class="empty" style="background:var(--panel);border:1px solid var(--line);border-radius:12px">事件簿・請求一覧から案件を選んでください。 <a data-goto="ledger" style="color:var(--brand);cursor:pointer">一覧へ →</a></div>'; return; }
+  const b=ensureBill(c);
+  const dl=(id,arr)=>`<datalist id="${id}">${arr.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>`;
+  el.innerHTML=`
+  ${dl("dlHosyu",MASTERS.hosyu)}${dl("dlTatekae",MASTERS.tatekae)}${dl("dlNyukin",MASTERS.nyukin)}
+  <button class="btn sec sm" data-goto="ledger" style="margin-bottom:14px">← 事件簿一覧へ</button>
+  <div class="bill-layout">
+    <div class="bill-form">
+      <div class="bill-head-row">
+        <div class="bill-fld" style="flex:1"><label>顧客</label><input value="${esc(c.cust)}" disabled></div>
+        <div class="bill-fld"><label>受託番号</label><input value="${esc(b.juchuNo)}" onchange="c_bill('juchuNo',this.value)"></div>
+        <div class="bill-fld"><label>締日</label><select onchange="c_bill('shimebi',this.value)">${["末日","5日","10日","15日","20日","25日"].map(s=>`<option ${b.shimebi===s?"selected":""}>${s}</option>`).join("")}</select></div>
+      </div>
+      <div class="bill-fld"><label>業務件名</label><input list="dlGyomu" value="${esc(c.title)}" onchange="var cc=_bc();if(cc)cc.title=this.value" style="max-width:360px"><datalist id="dlGyomu">${MASTERS.gyomu.map(n=>`<option value="${esc(n)}">`).join("")}</datalist></div>
+
+      <div class="bill-sec-h">税設定</div>
+      <div class="taxset">
+        <label><input type="radio" name="taxmode" ${b.taxMode==="税抜"?"checked":""} onchange="c_bill('taxMode','税抜')">税抜き入力</label>
+        <label><input type="radio" name="taxmode" ${b.taxMode==="税込"?"checked":""} onchange="c_bill('taxMode','税込')">税込み入力</label>
+        <label>消費税 <input type="number" value="${b.taxRate}" onchange="c_bill('taxRate',this.value)"> %</label>
+        <label><input type="checkbox" ${b.gensei?"checked":""} onchange="c_bill('gensei',this.checked)">源泉所得税</label>
+        <label><input type="number" value="${b.genseiRate}" onchange="c_bill('genseiRate',this.value)"> %</label>
+      </div>
+
+      <div class="bill-sec-h">報酬業務明細</div>
+      <table class="detail"><thead><tr><th>月日</th><th>件名</th><th>報酬額</th><th>摘要</th><th></th></tr></thead>
+        <tbody>${_rowsHtml("hosyu",b.hosyu,"報酬額")}</tbody></table>
+      <button class="addrow" onclick="addBillRow('hosyu')">＋ 行を追加</button>
+
+      <div class="bill-sec-h">立替金その他明細</div>
+      <table class="detail"><thead><tr><th>月日</th><th>件名</th><th>金額</th><th>摘要</th><th></th></tr></thead>
+        <tbody>${_rowsHtml("tatekae",b.tatekae,"金額")}</tbody></table>
+      <button class="addrow" onclick="addBillRow('tatekae')">＋ 行を追加</button>
+
+      <div class="bill-sec-h">入金明細（前受金等）</div>
+      <table class="detail"><thead><tr><th>年月日</th><th>件名</th><th>金額</th><th>摘要</th><th></th></tr></thead>
+        <tbody>${_rowsHtml("nyukin",b.nyukin,"金額")}</tbody></table>
+      <button class="addrow" onclick="addBillRow('nyukin')">＋ 行を追加</button>
+
+      <div class="bill-sec-h">書類番号・発行日</div>
+      <div class="bill-head-row">
+        <div class="bill-fld"><label>見積書番号</label><input value="${esc(b.mitsumoriNo)}" onchange="c_bill('mitsumoriNo',this.value)"></div>
+        <div class="bill-fld"><label>見積書発行日</label><input type="date" value="${b.mitsumoriDate}" onchange="c_bill('mitsumoriDate',this.value)"></div>
+        <div class="bill-fld"><label>請求書番号</label><input value="${esc(b.seikyuNo)}" onchange="c_bill('seikyuNo',this.value)"></div>
+        <div class="bill-fld"><label>請求書発行日</label><input type="date" value="${b.seikyuDate}" onchange="c_bill('seikyuDate',this.value)"></div>
+        <div class="bill-fld"><label>領収証番号</label><input value="${esc(b.ryoshuNo)}" onchange="c_bill('ryoshuNo',this.value)"></div>
+        <div class="bill-fld"><label>領収証発行日</label><input type="date" value="${b.ryoshuDate}" onchange="c_bill('ryoshuDate',this.value)"></div>
+      </div>
+      <button class="btn sec sm" onclick="autoBillNos()" style="margin-top:8px">🔢 番号を自動取得</button>
+    </div>
+
+    <div class="bill-summary" id="billSummary">${billSummaryHtml(c)}
+      <div class="docbtns">
+        <button class="btn sm" onclick="openBillDoc('mitsumori')">🖨 御見積書を作成</button>
+        <button class="btn sm" onclick="openBillDoc('seikyu')">🖨 請求書を作成</button>
+        <button class="btn sm" onclick="openBillDoc('ryoshu')">🖨 領収証を作成</button>
+        <button class="btn sec sm" onclick="saveBill()">💾 保存</button>
+      </div>
+    </div>
+  </div>`;
+}
+function billSummaryHtml(c){
+  const m=computeBill(c);
+  return `<div class="sum-line"><span>報酬業務計</span><span class="v">${yen(m.hosyu)}</span></div>
+    <div class="sum-line"><span>消費税</span><span class="v">${yen(m.shohi)}</span></div>
+    <div class="sum-line"><span>源泉所得税</span><span class="v">△${yen(m.gensei)}</span></div>
+    <div class="sum-line"><span>合計</span><span class="v">${yen(m.gokei)}</span></div>
+    <div class="sum-line"><span>立替金その他計</span><span class="v">${yen(m.tatekae)}</span></div>
+    <div class="sum-line total"><span>請求合計</span><span class="v">${yen(m.seikyu)}</span></div>
+    <div class="sum-line"><span>入金合計</span><span class="v">△${yen(m.nyukin)}</span></div>
+    <div class="sum-line total"><span>請求残高</span><span class="v">${yen(m.zandaka)}</span></div>`;
+}
+function _bc(){ return CASES.find(x=>x.id===billState.caseId); }
+function c_bill(f,v){ const c=_bc(); if(!c)return; ensureBill(c)[f]=v; refreshBillSummary(); }
+function updateBillRow(kind,i,f,v){ const c=_bc(); if(!c)return; c.bill[kind][i][f]=(f==="amt"?(+v||0):v); refreshBillSummary(); }
+function addBillRow(kind){ const c=_bc(); if(!c)return; ensureBill(c)[kind].push({d:"",name:"",amt:0,note:""}); renderBillEdit(); }
+function delBillRow(kind,i){ const c=_bc(); if(!c)return; c.bill[kind].splice(i,1); renderBillEdit(); }
+function refreshBillSummary(){ const c=_bc(); if(c&&$("#billSummary")){ const btns=$("#billSummary").querySelector(".docbtns"); $("#billSummary").innerHTML=billSummaryHtml(c); $("#billSummary").appendChild(btns); } }
+function autoBillNos(){ const c=_bc(); if(!c)return; const b=ensureBill(c); const n=todayNum();
+  if(!b.mitsumoriNo)b.mitsumoriNo=n; if(!b.seikyuNo)b.seikyuNo=n; if(!b.ryoshuNo)b.ryoshuNo=n; renderBillEdit(); toast("番号を取得しました"); }
+function saveBill(){ const c=_bc(); if(!c)return; logAct("UPDATE","cases",c.title,"請求・事件簿を保存（請求合計 "+yen(computeBill(c).seikyu)+"）"); toast("事件簿を保存しました"); if($("#view-ledger").classList.contains("on"))renderLedger(); }
+
+/* ---- 見積書 / 請求書 / 領収証 ---- */
+function openBillDoc(kind){
+  const c=_bc(); if(!c)return; const b=ensureBill(c), m=computeBill(c);
+  const cfg={mitsumori:{title:"御　見　積　書",amt:"御見積金額",grand:"御見積合計",greet:"御見積り申し上げます。",no:b.mitsumoriNo,date:b.mitsumoriDate,label:"見積書番号"},
+    seikyu:{title:"請　求　書",amt:"請求金額",grand:"請求合計",greet:"ご請求申し上げます。",no:b.seikyuNo,date:b.seikyuDate,label:"請求書番号"},
+    ryoshu:{title:"領　収　証",amt:"領収金額",grand:"領収金額",greet:"下記正に領収いたしました。",no:b.ryoshuNo,date:b.ryoshuDate,label:"領収証番号"}}[kind];
+  const hrows=(b.hosyu.length?b.hosyu:[{}]);
+  const trows=(b.tatekae.length?b.tatekae:[]);
+  let tbody="";
+  hrows.forEach((x,i)=>tbody+=`<tr>${i===0?`<td class="kubun" rowspan="${hrows.length}">報酬<br>業務</td>`:""}<td style="width:60px">${esc(x.d||"")}</td><td>${esc(x.name||"")}</td><td class="r">${x.amt?yen(x.amt).replace("¥",""):""}</td><td>${esc(x.note||"")}</td></tr>`);
+  tbody+=`<tr class="grp"><td colspan="3">計</td><td class="r">${yen(m.hosyu).replace("¥","")}</td><td></td></tr>`;
+  tbody+=`<tr><td colspan="3">消費税</td><td class="r">${yen(m.shohi).replace("¥","")}</td><td></td></tr>`;
+  if(m.gensei)tbody+=`<tr><td colspan="3">源泉所得税</td><td class="r">△${yen(m.gensei).replace("¥","")}</td><td></td></tr>`;
+  tbody+=`<tr class="grp"><td colspan="3">小計</td><td class="r">${yen(m.gokei).replace("¥","")}</td><td></td></tr>`;
+  if(trows.length){ trows.forEach((x,i)=>tbody+=`<tr>${i===0?`<td class="kubun" rowspan="${trows.length+1}">立替金<br>その他</td>`:""}<td>${esc(x.d||"")}</td><td>${esc(x.name||"")}</td><td class="r">${x.amt?yen(x.amt).replace("¥",""):""}</td><td>${esc(x.note||"")}</td></tr>`);
+    tbody+=`<tr class="grp"><td colspan="2">計</td><td class="r">${yen(m.tatekae).replace("¥","")}</td><td></td></tr>`; }
+  let extra="";
+  if(kind==="seikyu"&&m.nyukin>0){ extra=`<div style="margin-top:6px;font-size:12px">
+      <div style="display:flex;justify-content:space-between;border-top:1px solid #333;padding:3px 0"><span>請求合計</span><span class="mono">${yen(m.seikyu)}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:3px 0"><span>前受金等</span><span class="mono">△${yen(m.nyukin)}</span></div></div>`; }
+  if(kind==="ryoshu"){ extra=`<div style="margin-top:6px;font-size:12px">
+      <div style="display:flex;justify-content:space-between;border-top:1px solid #333;padding:3px 0"><span>請求合計</span><span class="mono">${yen(m.seikyu)}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:3px 0"><span>前受金等</span><span class="mono">△${yen(m.nyukin)}</span></div></div>`; }
+  const grandVal = kind==="seikyu"&&m.nyukin>0 ? m.zandaka : (kind==="ryoshu"? m.zandaka : m.seikyu);
+  const grandLabel = kind==="seikyu"&&m.nyukin>0 ? "差引請求額" : cfg.grand;
+  const paper=`<div class="billpaper" id="billDocPaper">
+    <div class="bp-top"><div></div><div>${cfg.label}：${esc(cfg.no||"")}<br>発行日：${esc(cfg.date||"")}</div></div>
+    <div class="bp-title">${cfg.title}</div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div><div class="bp-atena">${esc(c.cust)}　様</div>
+        <div style="font-size:12px">貴社益々ご清栄のこととお慶び申し上げます。<br>下記のとおり${cfg.greet}</div>
+        <div class="bp-amount">${cfg.amt}　<b>${yen(grandVal)}</b></div></div>
+      <div class="bp-office">${JIMUSHO.zip}<br>${esc(JIMUSHO.addr)}<br>${esc(JIMUSHO.name)}<br>${esc(JIMUSHO.gyosei)}<br>${JIMUSHO.tel}<br>${JIMUSHO.fax}</div>
+    </div>
+    <table class="billtbl"><thead><tr><th style="width:44px">区分</th><th style="width:60px">月日</th><th>件名</th><th style="width:90px">金額</th><th>摘要</th></tr></thead><tbody>${tbody}</tbody></table>
+    ${extra}
+    <div class="bp-grand">${grandLabel}<span>${yen(grandVal)}</span></div>
+    ${kind==="ryoshu"?'<div style="font-size:11px;margin-top:8px">上記の金額正に領収いたしました。　（収入印紙欄）</div>':""}
+    ${kind==="seikyu"?`<div style="font-size:11px;margin-top:10px">お振込は下記口座までお願い申し上げます。<br>${esc(JIMUSHO.bank)}</div>`:""}
+  </div>`;
+  let mo=document.getElementById("billDocModal"); if(mo)mo.remove();
+  mo=document.createElement("div"); mo.id="billDocModal"; mo.className="modal on";
+  mo.innerHTML=`<div class="box" style="width:min(820px,97vw);max-height:94vh">
+    <div class="mh"><h2>${cfg.title.replace(/　/g,"")}プレビュー</h2>
+      <div style="display:flex;gap:8px"><button class="btn sm" id="bdPrint">🖨 印刷</button><button class="btn sec sm" id="bdDl">⬇ HTML保存</button><button class="x" id="bdX">×</button></div></div>
+    <div class="mb" style="background:#888;padding:16px">${paper}</div></div>`;
+  document.body.appendChild(mo);
+  $("#bdX").onclick=()=>mo.remove();
+  $("#bdPrint").onclick=()=>{const w=window.open("","_blank");if(!w){toast("ポップアップを許可してください");return;}
+    w.document.write('<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>'+cfg.title+'</title><link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&family=Roboto+Mono&display=swap" rel="stylesheet"><style>body{margin:0;font-family:\'Shippori Mincho\',serif}.mono{font-family:\'Roboto Mono\',monospace}'+BILL_PRINT_CSS+'</style></head><body>'+document.getElementById("billDocPaper").outerHTML+'<scr'+'ipt>window.onload=function(){setTimeout(function(){window.print();},300);}<\/scr'+'ipt></body></html>');
+    w.document.close();};
+  $("#bdDl").onclick=()=>{const html='<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>'+cfg.title+'</title><link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&family=Roboto+Mono&display=swap" rel="stylesheet"><style>body{margin:0;background:#e9e9e6;font-family:\'Shippori Mincho\',serif}.mono{font-family:\'Roboto Mono\',monospace}'+BILL_PRINT_CSS+'</style></head><body>'+document.getElementById("billDocPaper").outerHTML+'</body></html>';
+    const blob=new Blob([html],{type:"text/html"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=cfg.title.replace(/　/g,"")+"_"+c.cust+".html";a.click();URL.revokeObjectURL(url);toast("HTMLで保存しました");};
+}
+const BILL_PRINT_CSS='.billpaper{background:#fff;max-width:740px;margin:12px auto;padding:16mm 14mm;color:#141414;font-size:13px;line-height:1.7}.bp-title{text-align:center;font-size:22px;font-weight:700;letter-spacing:10px;margin:2px 0 16px}.bp-top{display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px}.bp-atena{font-size:15px;border-bottom:1px solid #333;display:inline-block;padding-bottom:2px;margin-bottom:12px}.bp-office{text-align:right;font-size:11px;line-height:1.6}.bp-amount{font-size:15px;margin:10px 0}.bp-amount b{font-size:20px;border-bottom:2px solid #333;padding:0 20px}.billtbl{width:100%;border-collapse:collapse;margin:8px 0}.billtbl th,.billtbl td{border:1px solid #333;padding:4px 8px;font-size:12px}.billtbl th{background:#f3f3f0;text-align:center}.billtbl td.r{text-align:right}.billtbl td.kubun{text-align:center;vertical-align:middle;font-size:11px}.billtbl tr.grp td{background:#fafafa;font-weight:700}.bp-grand{border:2px solid #333;text-align:right;padding:8px 14px;font-weight:800;font-size:15px}.bp-grand span{margin-left:20px}';
+
+/* ---- 売上集計 ---- */
+function renderSales(){
+  const el=$("#salesContent");
+  const withDate=CASES.filter(c=>c.bill&&c.bill.seikyuDate);
+  const months=[...new Set(withDate.map(c=>c.bill.seikyuDate.slice(0,7)))].sort();
+  const groups={};
+  withDate.forEach(c=>{const key=salesGroupBy==="cust"?c.cust:c.staff;const ym=c.bill.seikyuDate.slice(0,7);const m=computeBill(c);
+    groups[key]=groups[key]||{n:0,months:{}}; groups[key].n++;
+    const g=groups[key].months[ym]=groups[key].months[ym]||{hosyu:0,shohi:0,gensei:0,tatekae:0,seikyu:0};
+    g.hosyu+=m.hosyu;g.shohi+=m.shohi;g.gensei+=m.gensei;g.tatekae+=m.tatekae;g.seikyu+=m.seikyu;});
+  const rowsCat=[["報酬業務","hosyu"],["消費税","shohi"],["源泉所得税","gensei"],["立替金その他","tatekae"],["請求額計","seikyu"]];
+  let head=`<tr><th>顧客/担当</th><th>件数</th><th>分類</th><th style="text-align:right">合計</th>${months.map(mn=>`<th style="text-align:right">${mn.replace("-","/")}</th>`).join("")}</tr>`;
+  let body="";
+  const grand={};
+  Object.keys(groups).sort().forEach(k=>{
+    rowsCat.forEach(([lbl,f],ri)=>{
+      const total=months.reduce((s,mn)=>s+((groups[k].months[mn]||{})[f]||0),0);
+      body+=`<tr>${ri===0?`<td class="cust" rowspan="5">${esc(k)}</td><td class="cust" rowspan="5" style="text-align:center">${groups[k].n}</td>`:""}
+        <td>${lbl}</td><td class="r">${yen(total)}</td>${months.map(mn=>{const v=(groups[k].months[mn]||{})[f]||0;grand[f]=grand[f]||{};grand[f][mn]=(grand[f][mn]||0)+v;return `<td class="r">${v?yen(v):"¥0"}</td>`;}).join("")}</tr>`;
+    });
+  });
+  // 合計
+  rowsCat.forEach(([lbl,f],ri)=>{
+    const total=months.reduce((s,mn)=>s+((grand[f]||{})[mn]||0),0);
+    body+=`<tr class="grand">${ri===0?`<td class="cust" rowspan="5">合計</td><td class="cust" rowspan="5" style="text-align:center">${withDate.length}</td>`:""}
+      <td>${lbl}</td><td class="r">${yen(total)}</td>${months.map(mn=>`<td class="r">${yen((grand[f]||{})[mn]||0)}</td>`).join("")}</tr>`;
+  });
+  el.innerHTML=`<div class="filters"><label style="font-size:12.5px;color:var(--muted)">集計基準</label>
+      <select class="fsel" id="salesGroup"><option value="cust" ${salesGroupBy==="cust"?"selected":""}>顧客別</option><option value="staff" ${salesGroupBy==="staff"?"selected":""}>担当者別</option></select>
+      <span class="rescount">請求書発行日ベースで月次集計（対象 ${withDate.length}件）</span>
+      <div class="fspace"></div><button class="btn sec sm" id="salesCsv">⬇ Excel(CSV)出力</button></div>
+    ${months.length?`<div class="sales-wrap"><table class="sales"><thead>${head}</thead><tbody>${body}</tbody></table></div>`
+      :'<div class="empty" style="background:var(--panel);border:1px solid var(--line);border-radius:12px">請求書発行日が入った事件簿がありません。請求編集で発行日を入れると集計されます。</div>'}`;
+  $("#salesGroup").onchange=e=>{salesGroupBy=e.target.value;renderSales();};
+  const csvBtn=$("#salesCsv"); if(csvBtn)csvBtn.onclick=()=>{
+    const rows=[["顧客/担当","件数","分類","合計",...months]];
+    Object.keys(groups).sort().forEach(k=>rowsCat.forEach(([lbl,f])=>{
+      const total=months.reduce((s,mn)=>s+((groups[k].months[mn]||{})[f]||0),0);
+      rows.push([k,groups[k].n,lbl,total,...months.map(mn=>(groups[k].months[mn]||{})[f]||0)]);
+    }));
+    dlCsv(rows,"売上集計");
+  };
+}
+
+/* ---- 件名マスタ ---- */
+function renderMeisho(){
+  const el=$("#meishoContent");
+  const card=(key,title)=>{
+    const arr=MASTERS[key];
+    return `<div class="meisho-card"><h3>${title}（${arr.length}）</h3>
+      ${arr.map((n,i)=>`<div class="meisho-item"><input value="${esc(n)}" onchange="MASTERS['${key}'][${i}]=this.value"><button class="del" onclick="delMeisho('${key}',${i})">×</button></div>`).join("")}
+      <button class="addrow" style="margin-top:8px" onclick="addMeisho('${key}')">＋ 追加</button></div>`;
+  };
+  el.innerHTML=`<div class="rescount" style="margin-bottom:14px">入力を簡単にするための件名マスタ。ここに登録した件名は請求編集の各明細の入力候補になります。</div>
+    <div class="meisho-cols">${card("gyomu","業務件名")}${card("hosyu","報酬業務件名")}${card("tatekae","立替金その他件名")}${card("nyukin","入金件名")}</div>`;
+}
+function addMeisho(key){ MASTERS[key].push("新規件名"); renderMeisho(); }
+function delMeisho(key,i){ MASTERS[key].splice(i,1); renderMeisho(); }
+
+/* ---- サンプルの初期事件簿データ ---- */
+(function(){
+  const setBill=(ci,bill)=>{ if(CASES[ci]){ CASES[ci].bill=Object.assign(ensureBill(CASES[ci]),bill); } };
+  setBill(4,{hosyu:[{d:"5/20",name:"建設業許可申請",amt:120000,note:"知事・建築一式"}],tatekae:[{d:"5/20",name:"申請手数料",amt:90000,note:"許可手数料"}],nyukin:[{d:"5/25",name:"前受金",amt:100000,note:"着手金"}],seikyuNo:"20260520-01",seikyuDate:"2026-05-20"});
+  setBill(0,{hosyu:[{d:"6/10",name:"在留資格変更",amt:45000,note:"技人国更新"}],tatekae:[{d:"6/10",name:"申請手数料",amt:4000,note:""}],nyukin:[],seikyuNo:"20260610-01",seikyuDate:"2026-06-10"});
+  setBill(7,{hosyu:[{d:"6/25",name:"遺産分割協議書作成",amt:55000,note:"相続人5名"}],tatekae:[{d:"6/25",name:"戸籍取得実費",amt:3000,note:""}],nyukin:[{d:"6/25",name:"着手金",amt:30000,note:""}],seikyuNo:"20260625-01",seikyuDate:"2026-06-25"});
+  setBill(13,{hosyu:[{d:"7/1",name:"自動車名義変更",amt:9000,note:"普通車"}],tatekae:[{d:"7/1",name:"登録免許税",amt:500,note:""}],nyukin:[],seikyuNo:"20260701-01",seikyuDate:"2026-07-01"});
+})();
+
+/* staff selects（teamDataから生成） */
+STAFF=allStaff();
+refreshStaffSelects();
+ensureShiftRows();
+
+/* modal */
+function openModal(){$("#modal").classList.add("on"); $("#m-due").value=daysFromNow(14);}
+function closeModal(){$("#modal").classList.remove("on");["m-title","m-cust","m-fee","m-memo"].forEach(id=>$("#"+id).value="");}
+$("#newBtn").onclick=openModal; $("#modalX").onclick=$("#modalCancel").onclick=closeModal;
+$("#modalSave").onclick=()=>{
+  const title=$("#m-title").value.trim(), cust=$("#m-cust").value.trim();
+  if(!title||!cust){toast("案件名と顧客名を入力してください");return;}
+  const type=$("#m-type").value;
+  const c={id:mkId(),title,cust,type,status:"受任",staff:$("#m-staff").value,
+    due:$("#m-due").value||daysFromNow(14),fee:+$("#m-fee").value||0,memo:$("#m-memo").value,
+    checks:(CHECKLISTS[type]||[]).map(t=>({t,done:false}))};
+  CASES.unshift(c); logAct("INSERT","cases",c.title,c.cust); closeModal(); render(); switchView("cases"); filterType="all"; syncChips(); renderCases();
+  toast("新規案件「"+title+"」を登録しました");
+};
+
+/* 委任状 印刷・保存 */
+$("#docPrint").onclick=()=>window.print();
+$("#docDownload").onclick=()=>{
+  const html='<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>委任状</title>'
+    +'<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&display=swap" rel="stylesheet">'
+    +'<style>body{margin:0;background:#e9e9e6;font-family:\'Shippori Mincho\',serif}.paper{background:#fff;max-width:720px;margin:24px auto;padding:48px 46px;line-height:2.05;color:#1a1a1a;box-shadow:0 4px 16px rgba(0,0,0,.12)}</style></head>'
+    +'<body><div class="paper">'+$("#ininjoPaper").innerHTML+'</div></body></html>';
+  const blob=new Blob([html],{type:"text/html"});const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;a.download="委任状_"+(docData.cName||"申請者")+".html";a.click();
+  URL.revokeObjectURL(url);toast("委任状をHTMLで保存しました");
+};
+
+render();
+</script>
+</body>
+</html>
