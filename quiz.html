@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<title>クイズ大会</title>
+<style>
+:root{color-scheme:light;--red:#c8142f;--deep:#8e0a20;--yel:#ffd91a;--ink:#2a0710;--line:#e6ccd1;--c0:#e8344a;--c1:#1668d6;--c2:#ffc400;--c3:#12945a}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;font:500 16px/1.55 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;color:var(--ink);overflow-x:clip}
+.d,h1,h2{font-family:"Dela Gothic One","Hiragino Sans",sans-serif;font-weight:400;line-height:1.2;margin:0}
+button,input,select{font:inherit;font-size:16px;min-height:44px;border-radius:8px}button{cursor:pointer;border:0;font-weight:700;padding:8px 14px;touch-action:manipulation}
+:focus-visible{outline:3px solid #111;outline-offset:2px}[hidden]{display:none!important}
+.k0{background:var(--c0)}.k1{background:var(--c1)}.k2{background:var(--c2)}.k3{background:var(--c3)}
+.c{color:#fff;word-break:keep-all;overflow-wrap:anywhere}.c.k2{color:#2a0710}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+body{background:#fff}#app{min-height:100dvh;max-width:520px;margin:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+header{display:flex;justify-content:space-between;gap:12px;font-size:14px;font-weight:700;border-bottom:3px solid var(--red);padding-bottom:8px}
+.big{font-size:28px}.mid{margin:auto 0;text-align:center;display:grid;gap:16px;justify-items:center;width:100%}p{margin:0}
+input{width:100%;border:2px solid var(--ink);padding:8px 14px;min-height:56px;font-size:20px;background:#fff;color:var(--ink)}
+.join{width:100%;background:var(--red);color:#fff;min-height:64px;font-size:20px}.join:disabled{opacity:.6}
+.c{display:flex;align-items:center;gap:14px;width:100%;flex:1;min-height:84px;max-height:150px;font-size:20px;text-align:left;border-radius:14px;padding:12px 16px}.c b{font:400 32px/1 "Dela Gothic One",sans-serif}
+.c img{flex:1;width:0;height:70px;object-fit:contain;background:#fff;border-radius:8px}.c.sel{outline:6px solid var(--ink);outline-offset:-1px}.c.off{opacity:.28}
+.q{font-size:20px;font-weight:900;line-height:1.4}.bar{height:14px;border-radius:7px;background:#f0d9dd;overflow:hidden}.bar div{height:100%;background:var(--red);width:100%}
+.num{font-size:76px;color:var(--red);line-height:1.1}dl{display:grid;grid-template-columns:auto auto;gap:6px 24px;margin:0;font-size:19px}dt{text-align:left}dd{margin:0;font-weight:900;text-align:right}
+#net{background:var(--yel);padding:8px 12px;border-radius:8px;font-weight:700}mark{background:var(--yel);padding:2px 8px;border-radius:6px}footer{font-size:13px;color:#6d4b52;text-align:center}
+</style>
+<div id="app"><header><span id="ttl">クイズ大会</span><span id="who"></span></header><p id="net" role="status" hidden>電波を確認しています。この画面のままお待ちください。</p><main id="m" style="flex:1;display:flex;flex-direction:column;gap:12px"><div class="mid"><p>読み込んでいます</p></div></main><footer>ver.20261217.1</footer></div>
+<script>
+{
+const URL_='https://smlzxfisyqddakhsgtzc.supabase.co/rest/v1/rpc/',KEY_='sb_publishable_HybhVxChVOT6aUUQEDzHCg_pfK8jDP2';
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),soft=s=>esc(s).replace(/「/g,'<wbr>「').replace(/×/g,'×<wbr>'),L='1234',sec=n=>Number(n).toFixed(2)+'秒';
+async function rpc(fn,body,ms=6000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
+  try{const r=await fetch(URL_+fn,{method:'POST',headers:{apikey:KEY_,'Content-Type':'application/json'},body:JSON.stringify(body||{}),signal:c.signal,cache:'no-store'});const j=await r.json().catch(()=>null);if(!r.ok)throw Object.assign(new Error(j?.message||'http'),{server:r.status<500});return j}finally{clearTimeout(t)}}
+let off=0,best=1e9;
+const sync=(now,a,b)=>{const rtt=b-a;if(rtt<best*1.2+5){best=Math.min(best,rtt);off=now-(a+b)/2}};
+const left=s=>(s.start+s.lim*1000-(Date.now()+off))/1000,until=s=>(s.start-(Date.now()+off))/1000;
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
+
+const TK='bonenkai2026-token';let token=store.get(TK),s=null,sig='',pend=null,imgs={},fails=0,busy=false,late=false;
+const H=h=>{$('#m').innerHTML=h},mid=h=>H(`<div class="mid">${h}</div>`);
+function view(){
+  if(!s)return;$('#ttl').textContent=s.title;$('#who').textContent=s.me?s.me.name+'さん':'';
+  const A=s.a||(pend&&pend.qi===s.qi&&pend.start===s.start?pend:null),wait=s.phase==='open'&&until(s)>0,over=s.phase==='open'&&left(s)<=0;
+  const g=JSON.stringify([!!s.me,s.phase,s.qi,s.step,s.start,wait,over,A&&[A.c,A.t,A.ng],s.k,s.pos,s.nok,s.rk,!!imgs[s.qi],s.q]);
+  if(g===sig)return;sig=g;const q=s.q,last=s.qi===s.n-1;
+  if(!s.me){H('<form class="mid" id="jf"><h1 class="big">クイズに参加</h1><p>ランキングに出る名前を入れてください</p><input id="nm" maxlength="10" aria-label="名前" placeholder="名前（10文字まで）" autocomplete="off" required><button class="join" id="jb">参加する</button><p id="er" role="alert"></p></form>');$('#jf').onsubmit=join;return}
+  if(s.phase==='lobby')mid('<div class="d big">参加できました</div><p>始まるまで、この画面のままお待ちください</p>');
+  else if(wait)mid(`<div class="d big">${last?'最終問題':`第${s.qi+1}問`}</div>${q.p>1?`<mark>得点${q.p}倍</mark>`:''}<div class="d num" id="cd"></div><p>まもなく問題が出ます</p>`);
+  else if(s.phase==='open'&&!over)H(`<p><strong>${last?'最終問題':`第${s.qi+1}問`}</strong>${q.p>1?` <mark>得点${q.p}倍</mark>`:''}</p><div class="bar"><div id="bar"></div></div><p class="q">${esc(q.q)}</p>${q.c.map((c,i)=>`<button class="c k${i}${A?(A.c===i?' sel':' off'):''}" data-a="${i}"${A?' disabled':''}><b>${L[i]}</b>${q.ci&&imgs[s.qi]?`<img src="${esc(imgs[s.qi][i])}" alt="${esc(c)}">`:`<span>${soft(c)}</span>`}</button>`).join('')}<p>${A?(A.ng?'送れませんでした':`${sec(A.t)}で回答しました`):(q.img?'写真は大画面に出ています。':'')+'1回だけ押せます'}</p>`);
+  else if(s.phase==='open'||s.phase==='closed')mid(`<div class="d big">しめきりました</div><p>${A&&!A.ng?`あなたの回答は ${L[A.c]}（${sec(A.t)}）`:'今回は回答がありませんでした'}</p>`);
+  else if(s.phase==='ans'||s.phase==='fast'){const ok=s.a&&s.a.c===s.k;mid(`<div class="d big">${ok?'正解！':s.a?'ざんねん…':'回答なし'}</div><p>正解は ${L[s.k]}${q.ci?'番':`「${esc(q.c[s.k])}」`}</p>${ok?`<div class="d num">${s.pos}番</div><p>正解した${s.nok}人の中での速さ（${sec(s.a.t)}）</p>`:''}`)}
+  else if(s.rk){const r=s.rk;mid(`<p>${s.phase==='final'?'最終順位':'いまの順位'}</p><div class="d num">${r.r}位</div><dl><dt>得点</dt><dd>${r.pt}点</dd><dt>正解</dt><dd>${r.d}問中 ${r.ok}問</dd><dt>正解率</dt><dd>${Math.round(r.ok/r.d*100)}%</dd><dt>平均の速さ</dt><dd>${r.ok?sec(r.t/r.ok):'－'}</dd></dl>`)}
+  else mid('<div class="d big">最終結果の発表中</div><p>大画面を見てください</p>')}
+async function poll(){if(busy)return;busy=true;const a=Date.now();
+  try{const r=await rpc('quiz_state',{p_token:token});sync(r.now,a,Date.now());s=r;fails=0;$('#net').hidden=true;
+    if(r.q?.ci&&!imgs[r.qi]){const i=r.qi;rpc('quiz_choice_imgs',{p_qi:i}).then(x=>{if(x)imgs[i]=x;view()}).catch(()=>{})}view()}
+  catch{if(++fails>2)$('#net').hidden=false}busy=false}
+async function join(e){e.preventDefault();const n=$('#nm').value.trim();if(!n)return;$('#jb').disabled=true;
+  try{token=await rpc('quiz_join',{p_name:n});store.set(TK,token);wake();await poll()}catch(x){$('#jb').disabled=false;$('#er').textContent=x.message==='full'?'参加できる人数をこえました。主催者に知らせてください。':'参加できませんでした。もう一度押してください。'}}
+async function send(p){for(let i=0;i<6;i++){try{const r=await rpc('quiz_answer',{p_token:token,p_qi:p.qi,p_c:p.c,p_t:p.t},2500);if(pend!==p)return;if(r){p.c=r.c;p.t=r.t}else p.ng=true;return view()}catch(e){await new Promise(r=>setTimeout(r,300))}}p.ng=true;view()}
+$('#m').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||!s||s.phase!=='open'||s.a||(pend&&pend.start===s.start))return;const t=s.lim-left(s);if(t<0||t>s.lim)return;pend={qi:s.qi,start:s.start,c:+b.dataset.a,t:Math.round(t*1000)/1000};view();send(pend)});
+let lock;const wake=async()=>{try{lock=await navigator.wakeLock?.request('screen')}catch{}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){poll();if(s?.me)wake()}});document.addEventListener('click',()=>{if(s?.me&&(!lock||lock.released))wake()});
+setInterval(()=>{if(s?.phase==='open'){view();const c=$('#cd');if(c)c.textContent=Math.max(1,Math.min(3,Math.ceil(until(s))));const b=$('#bar');if(b)b.style.width=Math.max(0,left(s)/s.lim*100)+'%'}},80);
+const loop=async()=>{await poll();setTimeout(loop,900+Math.random()*250)};loop();
+}
+</script>
+</body></html>
