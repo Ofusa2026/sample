@@ -42,7 +42,7 @@ summary{font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:
 <section class="card"><strong>大画面の音</strong><div class="row"><label>音量 <input type="range" id="vol" min="0" max="100" step="5" style="padding:0;width:min(240px,50vw);accent-color:var(--main)"></label><span id="vv"></span><button id="tst">音をためす</button></div><p>大画面を開いている同じパソコンから音が出ます。</p></section>
 <section class="card"><details open><summary>参加者と順位</summary><div id="full"></div></details></section>
 <section class="card"><details id="ew"><summary>問題を編集する</summary><p>まだ出していない問題だけ直せます。1問ずつ「保存」を押してください。</p><div class="ed"><label>大会の名前 <input type="text" id="evn" maxlength="20"></label><div class="row"><button id="evs">保存</button><span id="evm" role="status"></span></div></div><div id="edit"></div></details></section>
-<section class="card"><strong>リハーサルのあとに</strong><div class="row"><button id="r0" data-arm="もう一度押すと、回答を全部消します">回答だけ消して最初に戻す</button><button id="r1" data-arm="もう一度押すと、参加者も回答も全部消します">参加者も消して最初に戻す</button></div></section></div><footer>ver.20261218.5</footer></main>
+<section class="card"><strong>リハーサルのあとに</strong><div class="row"><button id="r0" data-arm="もう一度押すと、回答を全部消します">回答だけ消して最初に戻す</button><button id="r1" data-arm="もう一度押すと、参加者も回答も全部消します">参加者も消して最初に戻す</button></div></section></div><footer>ver.20261221.1</footer></main>
 <div id="scr" hidden><div id="st"></div><button id="beg" class="d">ここを押すと大画面が始まります<br><small style="font-size:18px">音も出ます</small></button></div>
 <script>
 {
@@ -71,11 +71,15 @@ const Snd=(()=>{let ac,out,bgm,vol=.8;
   ready(t=now()){chord([196,247,294],t,.22);chord([262,330,392,523],t+.2,.9);kick(t);kick(t+.2);noise(t+.2,.7,.12,5000)},
   tick(t=now()){tone(880,t,.12,.2)},
   go(t=now()){kick(t,.7);chord([131,196,262],t,.12,.14);chord([175,262,349],t+.13,.6,.14);kick(t+.13,.7);noise(t+.13,.5,.15,4000)},
-  think(sec,t0=now()+.5){stopB();const g=ac.createGain();g.gain.value=.8;g.connect(out);bgm={g};const b=60/138/2,B=[55,55,65.4,55,73.4,65.4,55,49],A=[440,523,659,523,587,523,440,392],n=Math.floor((sec-.5)/b);
-    for(let i=0;i<n;i++){const t=t0+i*b,m=Math.floor(i/8)%4,k=[1,1,1.189,1.122][m];tone(B[i%8]*2*k,t,b*.9,.26,'square',g);if(i%2===0)tone(A[(i/2+m)%8]*k,t,b*1.5,.12,'triangle',g);if(i%4===0)kick(t,.5,g);noise(t,.04,i%2?.07:.035,8000,'highpass',g);if(i%8===4)noise(t,.14,.16,1800,'bandpass',g)}},
+  think(sec,t0=now()+.5){stopB();const g=ac.createGain();g.gain.value=.75;g.connect(out);bgm={g};const b=60/152/2,n=Math.floor((sec-.5)/b);
+    const C=[[523,659,784],[440,523,659],[349,440,523],[392,494,587]],Bs=[131,110,87,98],M=[0,2,1,2,0,2,1,2];
+    for(let i=0;i<n;i++){const t=t0+i*b,c=C[Math.floor(i/8)%4],f=c[M[i%8]]*(i%16>=8&&i%2?2:1);
+      tone(f*2,t,.16,.16,'sine',g);tone(f,t,.12,.07,'triangle',g);
+      if(i%4===0)tone(Bs[Math.floor(i/8)%4],t,.28,.22,'sine',g);if(i%4===2)tone(Bs[Math.floor(i/8)%4]*1.5,t,.18,.12,'sine',g);
+      noise(t,.03,i%2?.05:.025,9000,'highpass',g);if(i%8===7)tone(c[2]*4,t,.09,.05,'sine',g)}},
   stop:stopB,
   last(t=now()){tone(1175,t,.13,.22,'square')},
-  end(t=now()){stopB();tone(196,t,.5,.22,'sawtooth');tone(185,t,.5,.22,'sawtooth');tone(98,t,.9,.3,'square')},
+  end(t=now()){stopB();[[0,.11],[.19,.75]].forEach(([d,l])=>{[['square',.1],['sine',.22]].forEach(([w,v])=>{const o=ac.createOscillator(),q=ac.createGain();o.type=w;o.frequency.value=1976;q.gain.setValueAtTime(.0001,t+d);q.gain.linearRampToValueAtTime(v,t+d+.008);q.gain.setValueAtTime(v,t+d+l-.03);q.gain.linearRampToValueAtTime(.0001,t+d+l);o.connect(q).connect(out);o.start(t+d);o.stop(t+d+l+.02)})})},
   ans(t=now()){[0,.32].forEach(d=>{tone(1319,t+d,.16,.2,'sine');tone(1047,t+d+.15,.3,.2,'sine')});chord([523,659,784,1047],t+.66,1,.07);noise(t+.66,.8,.1,6000)},
   row(i=0,t=now()){tone(523*2**([0,2,4,5,7,9,11,12,14,16][i%10]/12),t,.14,.14)},
   hit(t=now()){kick(t,.7);chord([220,277,330],t,.35,.12);noise(t,.3,.12,3000)},
